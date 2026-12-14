@@ -1,6 +1,6 @@
 # Threading
 
-> PLACEHOLDER: one-line summary of what this is and when you'd reach for it.
+> Creating threads, their lifecycle, and sharing data safely between them: synchronized, volatile, wait/notify.
 
 ## Key points
 - 
@@ -9,5 +9,5 @@
 - 
 
 ## See also
-- Example: [`../examples/ThreadingExample.java`](../examples/ThreadingExample.java)
+- Examples: [`../examples/`](../examples/)
 - Questions: [`../questions/README.md`](../questions/README.md)

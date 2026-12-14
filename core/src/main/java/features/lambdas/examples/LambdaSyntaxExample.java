@@ -1,0 +1,27 @@
+package features.lambdas.examples;
+
+import java.util.Comparator;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+/**
+ * Lambda syntax: (parameters) -> expression   or   (parameters) -> { statements; return x; }
+ */
+public final class LambdaSyntaxExample {
+
+    public static void main(String[] args) {
+        Runnable run = () -> System.out.println("no parameters");
+        Function<Integer, Integer> square = x -> x * x;                      // one parameter, no brackets
+        BiFunction<Integer, Integer, Integer> add = (a, b) -> a + b;         // two parameters
+        Comparator<String> byLength = (String a, String b) -> a.length() - b.length(); // explicit types
+        Supplier<String> block = () -> {                                     // block body
+            String s = "built";
+            return s + " in a block";
+        };
+
+        run.run();
+        System.out.println(square.apply(5) + " " + add.apply(2, 3) + " " + byLength.compare("aa", "b"));
+        System.out.println(block.get());
+    }
+}
