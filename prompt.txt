@@ -1,0 +1,3 @@
+Thank you for the initial setup. I would actually like to restructure slightly so that each module has a structure more like core/src/main/java/threading/ with three sub dirs: examples, questions, notes
+
+In the examples dir I plan to have a basic class I can run that will show off how to implement a specific feature. In questions, I plan to had a readme with 3-5 small scope practice questions using that feature (ranging from "just define it" to "use it to do this"). I will then have a subdir with model answers, and another subdir with space for me to write my own. If that makes sense, can you restructure this repo, and add a placeholder threading dir so I can check it looks correct

@@ -2,29 +2,36 @@
 This repo is a personal reference for learning core and low-latency Java. It holds worked examples, practice questions and short notes.
 
 ## Layout
+`core` and `low-latency` split topics into **features** (what Java itself provides) and **algorithms** (things I implement myself). `libraries` has one topic per library instead. Every topic has the same three parts:
 ```
 core/            Core Java (collections, concurrency, generics, ...)
 low-latency/     Low-latency Java (memory model, lock-free, GC, mechanical sympathy, ...)
-libraries/       Third-party libraries (Log4j, Agrona, Chronicle, ...); examples/<library>/, notes/<library>.md
-  notes/         Short markdown notes, one per topic; README.md is the index
-  questions/     Practice questions, NNN-title.md; README.md is the index
-  src/main/java/javanotes/<module>/
-    examples/<topic>/   Runnable example classes demonstrating a tool or technique
-    questions/qNNN/     Worked solutions to the questions
-  src/test/java/...     Tests that check the worked solutions
-templates/       Starting points for a new note or question
+libraries/       Third-party libraries (Log4j, Agrona, Chronicle, ...): one topic per library
+
+<module>/src/main/java/features/<topic>/      e.g. threading, collections
+<module>/src/main/java/algorithms/<topic>/    e.g. ringbuffer, lrucache
+libraries/src/main/java/<library>/            e.g. agrona
+  examples/      A small runnable class showing how to use the feature
+  questions/
+    README.md    3-5 small questions, from "just define it" to "use it to do this"
+    answers/     Model answers: Q1.java, Q2.java, ...
+    attempts/    My own attempts, with names matching the answers
+  notes/
+    README.md    Short notes on the topic
+
+templates/       Starting points for a topic's notes and questions READMEs
 buildSrc/        Shared Gradle build setup (Java 27 toolchain, JUnit 6)
 ```
+Example: [`core/src/main/java/features/threading/`](core/src/main/java/features/threading/)
+
+## Adding a topic
+1. Create `<module>/src/main/java/features/<topic>/` (or `algorithms/<topic>/`) with `examples/`, `questions/answers/`, `questions/attempts/` and `notes/`. Topic names must be valid package names: lowercase, no hyphens.
+2. Copy `templates/notes-README.md` to `notes/README.md` and `templates/questions-README.md` to `questions/README.md`.
+3. Java packages follow the folders, e.g. `package features.threading.questions.answers;`.
 
 ## Build and run
 ```bash
-./gradlew build                  # compile and test everything
-./gradlew :core:test             # test one module
-./gradlew :core:test --tests '*SomeTest*'   # run matching tests
+./gradlew build          # compile everything
+./gradlew :core:build    # one module
 ```
-Run an example from its `main` method in IntelliJ.
-
-## Adding things
-- **Note:** copy `templates/note.md` to `<module>/notes/<topic>.md` and add a row to `<module>/notes/README.md`.
-- **Question:** copy `templates/question.md` to `<module>/questions/NNN-title.md`. Put the solution in `questions/qNNN/`, add a test, and add a row to the questions index.
-- **Example:** add a class under `examples/<topic>/` and link it from the topic's note.
+Run an example or answer from its `main` method in IntelliJ.
