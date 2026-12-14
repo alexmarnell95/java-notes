@@ -13,7 +13,7 @@ libraries/       Third-party libraries (Log4j, Agrona, Chronicle, ...): one topi
 libraries/src/main/java/<library>/            e.g. agrona
   examples/      A small runnable class showing how to use the feature
   questions/
-    README.md    3-5 small questions, from "just define it" to "use it to do this"
+    README.md    Up to 10 questions, from very easy to medium
     answers/     Model answers: Q1.java, Q2.java, ...
     attempts/    My own attempts, with names matching the answers
   notes/
@@ -23,6 +23,8 @@ templates/       Starting points for a topic's notes and questions READMEs
 buildSrc/        Shared Gradle build setup (Java 27 toolchain, JUnit 6)
 ```
 Example: [`core/src/main/java/features/threading/`](core/src/main/java/features/threading/)
+
+**Where to start:** the core [features](core/src/main/java/features/README.md) and [algorithms](core/src/main/java/algorithms/README.md) READMEs each list their topics in a suggested order.
 
 ## Adding a topic
 1. Create `<module>/src/main/java/features/<topic>/` (or `algorithms/<topic>/`) with `examples/`, `questions/answers/`, `questions/attempts/` and `notes/`. Topic names must be valid package names: lowercase, no hyphens.

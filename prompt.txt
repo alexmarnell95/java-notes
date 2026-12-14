@@ -1,3 +1,5 @@
-Thank you for the initial setup. I would actually like to restructure slightly so that each module has a structure more like core/src/main/java/threading/ with three sub dirs: examples, questions, notes
+Please can you generate some questions for the oop section. I think up to 10 might be good going forward for most topics unless they are very small. I would like them to go from very easy to medium complexity in scope, with there being some questions that build on the answers or concepts from previous questions where useful or relevant.
 
-In the examples dir I plan to have a basic class I can run that will show off how to implement a specific feature. In questions, I plan to had a readme with 3-5 small scope practice questions using that feature (ranging from "just define it" to "use it to do this"). I will then have a subdir with model answers, and another subdir with space for me to write my own. If that makes sense, can you restructure this repo, and add a placeholder threading dir so I can check it looks correct
+The aim of the questions is that I can become proficient in understanding an implementing it, so ideally I don't want the context to be too complex or have trick questions. If questions relate to a specific bit of knowledge, i.e. it's very useful or important to remember, please make sure that is noted in the model answers.
+
+Given that, please can you generate a suitable number of questions for the oop and equals sections for me to review?

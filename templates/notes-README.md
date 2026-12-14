@@ -1,6 +1,6 @@
 # <Topic>
 
-> one-line summary of what this is and when you'd reach for it.
+> One-line summary of what this is and when you'd reach for it.
 
 ## Key points
 - 
@@ -9,5 +9,5 @@
 - 
 
 ## See also
-- Example: [`../examples/<Topic>Example.java`](../examples/<Topic>Example.java)
+- Examples: [`../examples/`](../examples/)
 - Questions: [`../questions/README.md`](../questions/README.md)
