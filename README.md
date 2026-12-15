@@ -6,7 +6,7 @@ This repo is a personal reference for learning core and low-latency Java. It hol
 ```
 core/            Core Java (collections, concurrency, generics, ...)
 low-latency/     Low-latency Java (memory model, lock-free, GC, mechanical sympathy, ...)
-libraries/       Third-party libraries (Log4j, Agrona, Chronicle, ...): one topic per library
+libraries/       Third-party libraries (Spring, Log4j, Agrona, Chronicle, ...): one topic per library
 
 <module>/src/main/java/features/<topic>/      e.g. threading, collections
 <module>/src/main/java/algorithms/<topic>/    e.g. ringbuffer, lrucache
@@ -20,11 +20,14 @@ libraries/src/main/java/<library>/            e.g. agrona
     README.md    Short notes on the topic
 
 templates/       Starting points for a topic's notes and questions READMEs
-buildSrc/        Shared Gradle build setup (Java 27 toolchain, JUnit 6)
+buildSrc/        Shared Gradle build setup (Java 27 toolchain, JUnit 6; libraries and low-latency override it to Java 21)
 ```
 Example: [`core/src/main/java/features/threading/`](core/src/main/java/features/threading/)
 
-**Where to start:** the core [features](core/src/main/java/features/README.md) and [algorithms](core/src/main/java/algorithms/README.md) READMEs each list their topics in a suggested order.
+**Where to start:** each area has a README listing its topics in a suggested order:
+- Core: [features](core/src/main/java/features/README.md) and [algorithms](core/src/main/java/algorithms/README.md)
+- Low latency: [features](low-latency/src/main/java/features/README.md) and [algorithms](low-latency/src/main/java/algorithms/README.md)
+- [Libraries](libraries/src/main/java/README.md)
 
 ## Adding a topic
 1. Create `<module>/src/main/java/features/<topic>/` (or `algorithms/<topic>/`) with `examples/`, `questions/answers/`, `questions/attempts/` and `notes/`. Topic names must be valid package names: lowercase, no hyphens.

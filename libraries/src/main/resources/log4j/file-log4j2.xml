@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- log4j Q4: console + a rolling file. ${sys:log.dir} is a system property set by the program. -->
+<Configuration status="WARN">
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="%-5level %logger{1} - %msg%n"/>
+            <!-- only warnings and errors reach the console -->
+            <ThresholdFilter level="warn"/>
+        </Console>
+        <RollingFile name="File" fileName="${sys:log.dir}/app.log" filePattern="${sys:log.dir}/app-%i.log">
+            <PatternLayout pattern="%d{ISO8601} %-5level %logger{1} - %msg%n"/>
+            <Policies>
+                <!-- tiny, so the demo rolls over; real apps use e.g. 100 MB and/or a daily TimeBasedTriggeringPolicy -->
+                <SizeBasedTriggeringPolicy size="2 KB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="3"/>
+        </RollingFile>
+    </Appenders>
+    <Loggers>
+        <Root level="info">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+        </Root>
+    </Loggers>
+</Configuration>

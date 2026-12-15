@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  log4j Q7: one ordinary (synchronous) logger and one AsyncLogger, each writing to its own file.
+  immediateFlush="true" (the default) writes every message to the OS straight away: slow, but safe.
+  AsyncLogger hands each event to a background thread through an LMAX Disruptor ring buffer.
+-->
+<Configuration status="WARN">
+    <Appenders>
+        <RandomAccessFile name="SyncFile" fileName="${sys:log.dir}/sync.log" immediateFlush="true">
+            <PatternLayout pattern="%d{HH:mm:ss.SSS} %-5level %msg%n"/>
+        </RandomAccessFile>
+        <RandomAccessFile name="AsyncFile" fileName="${sys:log.dir}/async.log" immediateFlush="true">
+            <PatternLayout pattern="%d{HH:mm:ss.SSS} %-5level %msg%n"/>
+        </RandomAccessFile>
+    </Appenders>
+    <Loggers>
+        <Logger name="sync" level="info" additivity="false">
+            <AppenderRef ref="SyncFile"/>
+        </Logger>
+        <AsyncLogger name="async" level="info" additivity="false">
+            <AppenderRef ref="AsyncFile"/>
+        </AsyncLogger>
+        <Root level="warn"/>
+    </Loggers>
+</Configuration>
