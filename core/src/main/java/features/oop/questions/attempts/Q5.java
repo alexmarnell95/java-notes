@@ -4,12 +4,18 @@ public class Q5 {
   abstract static class Shape {
     String name;
 
-    public Shape(){
+
+    public Shape(String name){
+      this.name = name;
     }
 
     public abstract double area();
 
     public abstract double perimeter();
+
+    public String name() {
+      return name;
+    }
 
     public void describe() {
       System.out.println(name + ": area " + area() + " perimeter " + perimeter());
@@ -19,7 +25,8 @@ public class Q5 {
   static class Circle extends Shape {
     int radius;
 
-    public Circle(int radius) {
+    public Circle(String name, int radius) {
+      super(name);
       this.radius = radius;
     }
 
@@ -38,7 +45,8 @@ public class Q5 {
     int length;
     int width;
 
-    public Rectangle(int length, int width) {
+    public Rectangle(String name, int length, int width) {
+      super(name);
       this.length = length;
       this.width = width;
     }
@@ -55,11 +63,10 @@ public class Q5 {
   }
 
   static void main() {
-    Circle circle = new Circle(5);
+    Circle circle = new Circle("Circle", 5);
     circle.describe();
 
-    Rectangle rectangle = new Rectangle(5, 10);
+    Rectangle rectangle = new Rectangle("Rectangle", 5, 10);
     rectangle.describe();
-
   }
 }
