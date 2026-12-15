@@ -2,7 +2,7 @@ package features.oop.questions.attempts;
 
 public class Q5 {
   abstract static class Shape {
-    String name;
+    private String name;
 
 
     public Shape(String name){
