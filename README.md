@@ -24,10 +24,13 @@ buildSrc/        Shared Gradle build setup (Java 27 toolchain, JUnit 6; librarie
 ```
 Example: [`core/src/main/java/features/threading/`](core/src/main/java/features/threading/)
 
-**Where to start:** each area has a README listing its topics in a suggested order:
-- Core: [features](core/src/main/java/features/README.md) and [algorithms](core/src/main/java/algorithms/README.md)
-- Low latency: [features](low-latency/src/main/java/features/README.md) and [algorithms](low-latency/src/main/java/algorithms/README.md)
-- [Libraries](libraries/src/main/java/README.md)
+**Where to start:** each module has a README with a suggested route through it, and each area inside has a detailed priority table:
+
+| Order | Module | Route | Detailed tables |
+|---|---|---|---|
+| 1 | Core | [core/README.md](core/README.md) | [features](core/src/main/java/features/README.md), [algorithms](core/src/main/java/algorithms/README.md) |
+| 2 | Libraries (everyday stages 1–2 can start early, alongside core) | [libraries/README.md](libraries/README.md) | [libraries](libraries/src/main/java/README.md) |
+| 3 | Low latency | [low-latency/README.md](low-latency/README.md) | [features](low-latency/src/main/java/features/README.md), [algorithms](low-latency/src/main/java/algorithms/README.md) |
 
 ## Adding a topic
 1. Create `<module>/src/main/java/features/<topic>/` (or `algorithms/<topic>/`) with `examples/`, `questions/answers/`, `questions/attempts/` and `notes/`. Topic names must be valid package names: lowercase, no hyphens.

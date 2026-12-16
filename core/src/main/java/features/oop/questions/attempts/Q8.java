@@ -8,8 +8,8 @@ public class Q8 {
 
     String payee();
 
-    default void summary() {
-      System.out.println("Amount due: " + amountDue() + ", Payee: " + payee());
+    default String summary() {
+      return "Amount due: " + amountDue() + ", Payee: " + payee();
     }
   }
 
