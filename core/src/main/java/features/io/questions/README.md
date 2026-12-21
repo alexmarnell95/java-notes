@@ -21,61 +21,86 @@ Work in a temporary directory (`Files.createTempDirectory`) so your code runs an
 
 ---
 
+All of these work in a temporary directory: create one with `Files.createTempDirectory("io-qN")`, and delete what you create at the end (in a `finally`), so running an answer leaves nothing behind.
+
 ## Q1: Byte streams vs character streams
-What's the difference between `InputStream`/`OutputStream` and `Reader`/`Writer`? When would you use each? What's the bridge between them? How does `java.nio.file.Files` relate to the older `java.io` classes?
+What's the difference between `InputStream`/`OutputStream` and `Reader`/`Writer`? When would you use each? What's the bridge between them? How does `java.nio.file.Files` relate to the older `java.io` classes? Answer in comments.
+
+In `main`, show the bridge: write `"héllo"` to a `ByteArrayOutputStream` through an `OutputStreamWriter` (UTF-8), print how many bytes that took, and read it back through an `InputStreamReader`.
 
 ## Q2: Reading and writing whole files
 In a temp directory:
-- write a `String` to a file, then read it back
-- write a `List<String>` as lines, then read them back
-- append one more line
+- write a `String` to a file with `Files.writeString`, then read it back with `Files.readString`
+- write a `List<String>` as lines with `Files.write`, then read them back with `Files.readAllLines`
+- append one more line (`StandardOpenOption.APPEND`), and read the lines again
 
 Which methods would you **not** use for a 2 GB file, and why?
 
 ## Q3: `BufferedReader` and `BufferedWriter`
 *Builds on Q2.*
-Write 1,000 lines to a file with a `BufferedWriter`. Then read it back line by line with a `BufferedReader`, counting the lines and words. Why does buffering matter? What happens if you forget to close a writer?
+Write 1,000 lines (`"line number 1"` to `"line number 1000"`) to a file with `Files.newBufferedWriter` and `newLine()`. Then read it back line by line with `Files.newBufferedReader`, counting the lines and the words (split on whitespace), and print both counts (1000 lines, 3000 words).
+
+Why does buffering matter? What happens if you forget to close a writer?
 
 ## Q4: `Files.lines`
 *Builds on Q2.*
-Write a small log file, then use `Files.lines` to:
-- count the `ERROR` lines
-- print the distinct error messages
+Write a small log file, with lines such as `"INFO started"`, `"ERROR disk full"`, `"WARN slow"` and `"ERROR timeout"` (include one repeated error). Then, in a `try`-with-resources around `Files.lines`:
+- count the lines containing `ERROR`
+- print the distinct error messages (the text after `"ERROR "`), sorted
 
 Why must the stream from `Files.lines` be closed, unlike `list.stream()`?
 
 ## Q5: Working with `Path`
 Use these `Path` operations and print each result:
-- `resolve`, `getParent`, `getFileName`
-- `normalize` (on a path containing `..`)
-- `relativize`, `toAbsolutePath`
+- `Path.of("projects", "app").resolve("config").resolve("app.properties")`, then its `getParent()` and `getFileName()`
+- `normalize()` on `projects/app/../lib/./x.jar`
+- `relativize` from `projects/app` to that config path, and `toAbsolutePath()` on `projects/app`
 
-Then use `Files` to create nested directories, and to copy, move and delete a file. What happens if you `copy` onto an existing file?
+Then, in a temp directory, use `Files` to create nested directories (`createDirectories`), and to copy, move and delete a file. What happens if you `copy` onto an existing file? (Catch the exception, then do it again with `StandardCopyOption.REPLACE_EXISTING`.)
 
 ## Q6: Walking a directory tree
 *Builds on Q5.*
-Create a small tree of files, then:
-- list a directory's direct children with `Files.list`
+Create a small tree in a temp directory: `readme.txt`, `docs/guide.txt`, `docs/drafts/idea.txt` and `docs/image.png`. Then:
+- list the top directory's direct children with `Files.list`
 - find all `.txt` files at any depth with `Files.walk`
-- add up their sizes
+- add up their sizes, using a helper that hides the checked exception:
+  ```java
+  static long size(Path p)    // Files.size(p), wrapping IOException in UncheckedIOException
+  ```
 
-Delete the whole tree afterwards. Why do you need to delete the deepest paths first?
+Delete the whole tree afterwards using `Files.walk`. Why do you need to delete the deepest paths first, and how do you get that order?
 
 ## Q7: Character encodings
 *Builds on Q1.*
-Write `"café – 10€"` to a file as UTF-8, then read it back as ISO-8859-1. What do you see, and why? How do you avoid this?
+Write `"café – 10€"` to a file as UTF-8 (`Files.writeString(path, text, StandardCharsets.UTF_8)`), then read it back as ISO-8859-1. Print both, and the file's size in bytes. What do you see, and why? How do you avoid this?
 
 ## Q8: Binary data
 *Builds on Q1.*
-Write an `int`, a `double`, a `boolean` and a `String` with `DataOutputStream`, then read them back with `DataInputStream`. How many bytes does the file have, and why? What happens if you read them back in a different order?
+Write an `int` (42), a `double` (3.14), a `boolean` (true) and a `String` ("hello", with `writeUTF`) using a `DataOutputStream`, then read them back with a `DataInputStream`, in the same order. Print the values and the file size. Why is it that many bytes? What happens if you read them back in a different order (e.g. `readDouble` first)?
 
 ## Q9: `ByteBuffer` and `FileChannel`
 *Builds on Q8.*
-Put a `long` and an `int` into a `ByteBuffer`, then write it to a file through a `FileChannel`. Read it back into a new buffer. Explain `capacity`, `limit` and `position`, and what `flip()` and `clear()` do.
+Write a helper to see a buffer's state:
+```java
+static void show(String label, ByteBuffer b)    // prints label, position, limit and capacity
+```
+`ByteBuffer.allocate(16)`, put a `long` (123456789) and an `int` (42) into it, `flip()` it, and write it to a file through a `FileChannel`. Then read the file back into a new buffer, `flip()` it, and read the `long` and `int` back. Call `show` after each step.
+
+Explain `capacity`, `limit` and `position`, and what `flip()` and `clear()` do.
 
 ## Q10: Putting it together: a CSV report
 *Builds on Q3 and Q4.*
-Given a `transactions.csv` file (`date,account,amount`), with a header and one malformed line:
-- total the amount per account, skipping bad lines with a warning
-- write `report.csv` sorted by account
+Write this `transactions.csv` (`date,account,amount`) into a temp directory:
+```
+date,account,amount
+2026-01-01,ACC-2,100.50
+2026-01-02,ACC-1,20.10
+2026-01-02,ACC-2,-30.25
+2026-01-03,ACC-3,oops
+2026-01-04,ACC-1,0.20
+```
+Then, with a `BufferedReader` and `BufferedWriter`:
+- skip the header, and total the amount per account in a `Map<String, BigDecimal>`. Use `BigDecimal` rather than `double` for money.
+- skip bad lines with a warning that includes the line number, e.g. `warning: skipping line 5: 2026-01-03,ACC-3,oops`
+- write `report.csv` (`account,total`), sorted by account
 - print the report

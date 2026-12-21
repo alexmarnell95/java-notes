@@ -22,59 +22,156 @@ The later questions build small versions of what frameworks like Spring, Hiberna
 ---
 
 ## Q1: The `Class` object
-Get the `Class` object for `String` in three different ways. For `ArrayList`, print:
+Get the `Class` object for `String` in three different ways (`String.class`, `"x".getClass()` and `Class.forName("java.lang.String")`) and show that they're the same object. For `ArrayList`, print:
 - its simple and full names
 - its superclass
 - the interfaces it implements
-- whether it's `public`, `final` or `abstract`
+- whether it's `public`, `final` or `abstract` (hint: `Modifier`)
 
 What is reflection, and what is it used for?
 
 ## Q2: Fields, methods and constructors
 *Builds on Q1.*
-For a small `Person` class of your own, list its fields (with types and modifiers), its methods and its constructors. What's the difference between `getMethods()` and `getDeclaredMethods()`?
+Write a small class to inspect:
+```java
+public static class Person {
+    private final String name;
+    private int age;
+    public static int created;
+
+    public Person(String name, int age)
+    private Person()
+    public String greet(String other)    // "Hi <other>, I'm <name>"
+    public int getAge()
+    private void birthday()
+    public static String species()       // "human"
+}
+```
+List its declared fields (with types and modifiers), its declared methods and its constructors (with parameter types). This helper keeps the output short:
+```java
+static String mods(Set<AccessFlag> flags)    // e.g. "private final" (from field.accessFlags())
+```
+What's the difference between `getMethods()` and `getDeclaredMethods()`? Print the count of each.
 
 ## Q3: Creating objects and calling methods
 *Builds on Q2.*
-Using only reflection and the class name as a `String`:
+Using only reflection, starting from the class name as a `String` (`Class.forName("features.reflection.questions.answers.Q2$Person")`: note the `$` for a nested class):
 - create a `Person` with its two-argument constructor
-- call `greet(String)` on it
-- call a `static` method
+- call `greet("Bob")` on it
+- call the `static` method `species()` (pass `null` as the object)
 
-What happens if the method itself throws an exception?
+Then add:
+```java
+public static class Calculator {
+    public int divide(int a, int b)    // a / b: throws ArithmeticException when b is 0
+}
+```
+Call `divide(10, 2)` and `divide(1, 0)` through reflection. What exception do you catch for the second call, and how do you get the real one?
 
 ## Q4: Private access with `setAccessible`
 *Builds on Q2.*
-Read and change a `private final` field of your own class using `setAccessible(true)`. Then try the same thing on a private field of `java.lang.String`. Why does that fail? Why is breaking encapsulation like this risky?
+Write:
+```java
+static final class Secret {
+    private String code = "original";
+    String code()
+}
+```
+Use `getDeclaredField("code")` and `setAccessible(true)` to read the private field and change it, then print `code()` to show the change. Then try `setAccessible(true)` on `String`'s private `value` field and catch the exception. Why does that fail? Why is breaking encapsulation like this risky?
 
 ## Q5: Built-in annotations, retention and target
-Explain what `@Override`, `@Deprecated`, `@SuppressWarnings`, `@FunctionalInterface` and `@SafeVarargs` do. What do `@Retention` (`SOURCE`, `CLASS`, `RUNTIME`) and `@Target` control? Show which annotations on a method can be seen through reflection at runtime.
+Explain (in a comment) what `@Override`, `@Deprecated`, `@SuppressWarnings`, `@FunctionalInterface` and `@SafeVarargs` do. What do `@Retention` (`SOURCE`, `CLASS`, `RUNTIME`) and `@Target` control?
+
+Then write a `static class Demo` whose `toString()` has `@Override`, `@Deprecated` and `@SuppressWarnings("unused")`. Get that method with reflection and print the annotations returned by `getAnnotations()`. Which ones can be seen at runtime, and why?
 
 ## Q6: A custom annotation
 *Builds on Q3 and Q5.*
-Create a `@Command(name = "...", description = "...")` annotation for methods. Write a class with three annotated methods, and a small "command runner" that:
-- finds them through reflection
-- prints a help list
-- runs one chosen by name
+Create an annotation for methods, visible at runtime:
+```java
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+@interface Command {
+    String name();
+    String description() default "";
+}
+```
+Write `public static class Tools` with three annotated methods that return a `String` (`hello`, `time` and `dice`, one without a description) and one method that isn't annotated. Then write:
+```java
+static Map<String, Method> scan(Class<?> type)    // command name -> method, for every @Command method, sorted by name
+```
+In `main`: print a help list (name and description), then run the commands `"hello"`, `"dice"` and `"nope"` by name, printing each result or "no such command".
 
 ## Q7: A mini validation framework
 *Builds on Q4 and Q6.*
-Create `@NotBlank`, `@Min(value)` and `@MaxLength(value)` annotations for fields. Write `validate(Object)`, which checks every annotated field and returns a list of error messages, e.g. `"age must be >= 18 but was 16"`.
+Create three runtime annotations for fields: `@NotBlank`, `@Min(long value)` and `@MaxLength(int value)`. Use them on:
+```java
+static final class SignUp {
+    @NotBlank @MaxLength(10) private final String username;
+    @Min(18) private final int age;
+    @NotBlank private final String email;
+    SignUp(String username, int age, String email)
+}
+```
+Then write:
+```java
+static List<String> validate(Object target) throws IllegalAccessException
+// checks every annotated field of target's class; returns messages such as
+// "username must not be blank", "username must be at most 10 characters", "age must be >= 18 but was 16"
+```
+Validate a good sign-up (no errors) and a bad one (several errors).
 
 ## Q8: A mini dependency-injection container
 *Builds on Q3 and Q6.*
-Create an `@Inject` annotation for constructors. Write a `Container` that builds an object graph with `get(Class<T>)`. For example, `OrderService` needs an `OrderRepository` and a `Notifier`, and the repository needs a `Database`.
-- create each dependency by calling the annotated constructor
-- reuse instances, so each one is a singleton
-- detect circular dependencies
+Create an `@Inject` annotation for constructors (runtime, `ElementType.CONSTRUCTOR`), and these classes, each with one `@Inject` constructor that prints `"creating <Name>"`:
+```java
+public static class Database { public Database() }
+public static class OrderRepository { public OrderRepository(Database db) }
+public static class Notifier { public Notifier() }
+public static class OrderService { public OrderService(OrderRepository repository, Notifier notifier) }
+```
+Write a container:
+```java
+static final class Container {
+    <T> T get(Class<T> type)
+}
+```
+- `get` finds the `@Inject` constructor, gets each parameter from the container first (recursively), then calls it
+- it reuses instances, so each class is created once (a singleton). Calling `get(OrderService.class)` twice gives the same object.
+- it detects circular dependencies: for `ChickenA(EggB b)` and `EggB(ChickenA a)`, throw an `IllegalStateException` such as `circular dependency: ChickenA -> EggB -> ChickenA`
 
 ## Q9: Dynamic proxies
 *Builds on Q3.*
-Use `java.lang.reflect.Proxy` to wrap any interface implementation with logging and timing, without changing the original class. Apply it to a `PaymentService`. How do frameworks use this (e.g. Spring's `@Transactional`)? What's the limitation of JDK proxies?
+Given:
+```java
+interface PaymentService {
+    String pay(String account, long amount);       // "paid 500 from ACC-1"; IllegalArgumentException if amount <= 0
+    void refund(String account, long amount);
+}
+static final class RealPaymentService implements PaymentService { ... }
+```
+write:
+```java
+static <T> T withLogging(T target, Class<T> iface)
+// a java.lang.reflect.Proxy that prints "-> method[args]" before each call, and
+// "<- method returned X in N us" or "<- method threw E" after it; exceptions still reach the caller
+```
+Wrap a `RealPaymentService`, call `pay`, `refund` and a failing `pay` (amount -1), and print the proxy's class name. How do frameworks use this (e.g. Spring's `@Transactional`)? What's the limitation of JDK proxies?
 
 ## Q10: Putting it together: records to JSON
 *Builds on Q2 and Q6.*
-Write `toJson(Object)`, which turns any record into JSON using `getRecordComponents()`. It should handle:
-- strings, numbers, booleans and `null`
+Write:
+```java
+static String toJson(Object value) throws ReflectiveOperationException
+```
+which turns any record into JSON using `getRecordComponents()` and each component's accessor. It should handle:
+- strings (in quotes), numbers, booleans and `null`
 - nested records and `List`s
-- a custom `@JsonName("...")` annotation that renames a component
+- a custom runtime annotation on record components, `@JsonName("...")`, that renames a component in the output
+
+Test it with:
+```java
+record Address(String street, String city) { }
+record Customer(@JsonName("customer_id") long id, String name, boolean active, Address address,
+                List<String> tags, String nickname) { }
+```
+(with `nickname` set to `null`), and with a `List<Address>`.

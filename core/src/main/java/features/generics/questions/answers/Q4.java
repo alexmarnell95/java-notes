@@ -13,7 +13,7 @@ import java.util.List;
  * - <T extends X> means "T is X or a subtype of X". `extends` is used for both classes and interfaces here.
  * - Several bounds: <T extends Number & Comparable<T>>. A class, if any, must be listed first.
  * - The fully general form is <T extends Comparable<? super T>>, which also allows types that inherit
- *   compareTo from a parent (see Q9). It's what Collections.max uses.
+ *   compareTo from a parent (see Q9 and Q12). It's what Collections.max uses.
  */
 public final class Q4 {
 

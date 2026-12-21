@@ -17,29 +17,59 @@ Up to 10 questions, from very easy ("just define it") to medium ("use it to do t
 ---
 
 ## Q1: Base case and recursive case: factorial
-Write a recursive `factorial(int n)`. Identify the base case and the recursive case. What happens on the call stack for `factorial(4)`? What happens if you forget the base case?
+Write:
+```java
+static long factorial(int n)                          // n! for n >= 0 (0! = 1)
+static long factorialTraced(int n, String indent)     // the same, but prints each call and return, indented by depth
+```
+Identify the base case and the recursive case. Call `factorialTraced(4, "")`: the output shows what happens on the call stack. What happens if you forget the base case?
 
 ## Q2: Recursion on arrays and strings
 *Builds on Q1.*
-Write recursive versions of:
-- `sum(int[] values)`, using a helper with an index
-- `reverse(String s)`
-- `isPalindrome(String s)`
-
+Write recursive versions (no loops) of:
+```java
+static int sum(int[] values)                // calls a private helper: sum(int[] values, int index)
+static String reverse(String s)             // reverse("abc") = "cba"
+static boolean isPalindrome(String s)       // calls a private helper: isPalindrome(String s, int left, int right)
+```
 What's the Big-O of each, in time and in stack space?
 
 ## Q3: Fibonacci and repeated work
 *Builds on Q1.*
-Write the naive recursive `fib(n)`. Count how many calls `fib(30)` makes. Why is it so slow? Fix it with an iterative version. (Dynamic programming comes back to this.)
+Write:
+```java
+private static long calls;              // incremented on every call to fibNaive
+static long fibNaive(int n)             // fib(0) = 0, fib(1) = 1, fib(n) = fib(n-1) + fib(n-2)
+static long fibIterative(int n)         // the same results, with a loop and two variables
+```
+Print `fibNaive(30)` and how many calls it made, then `fibIterative(30)` and `fibIterative(90)`. Why is the naive version so slow? (Dynamic programming comes back to this.)
 
 ## Q4: Fast power: halving the problem
 *Builds on Q1.*
-Write `power(long base, int exponent)` in O(log n) multiplications, using x^n = (x^(n/2))^2. Compare the number of multiplications with the simple O(n) loop.
+Write two versions, counting multiplications in a static field:
+```java
+private static int multiplications;
+static long power(long base, int exponent)        // O(log n): x^n = (x^(n/2))^2, times x again if n is odd
+static long powerLoop(long base, int exponent)    // O(n): multiply base in a loop
+```
+Compute 3^20 both ways (and check they agree), printing the number of multiplications for each.
 
 ## Q5: Backtracking: all subsets
 *Builds on Q2.*
-Print all subsets of `[1, 2, 3]` by choosing, at each element, to "take it" or "skip it". How many subsets does a set of n elements have? What are "choose, explore, un-choose"?
+Write:
+```java
+static List<List<Integer>> subsets(int[] values)
+// calls a private helper: explore(int[] values, int index, List<Integer> current, List<List<Integer>> results)
+```
+At each index, choose to "take it" (add to `current`, explore, then remove it again) or "skip it". When `index` reaches the end, add a **copy** of `current` to the results. Print all subsets of `[1, 2, 3]`.
+
+How many subsets does a set of n elements have? What are "choose, explore, un-choose"? Why must you add a copy of `current`, not `current` itself?
 
 ## Q6: Backtracking: all permutations
 *Builds on Q5.*
-Print all orderings of `"abc"`. Then change it so duplicates are skipped for input `"aab"`. How many permutations does a string of n distinct characters have?
+Write:
+```java
+static List<String> permutations(String s)
+// calls a private helper: build(char[] chars, boolean[] used, StringBuilder current, List<String> results)
+```
+Print all orderings of `"abc"`. Then change it so duplicates are skipped for input `"aab"` (3 results, not 6). Hint: sort the characters first, and skip a character that's the same as the previous one when the previous one isn't used. How many permutations does a string of n distinct characters have?
