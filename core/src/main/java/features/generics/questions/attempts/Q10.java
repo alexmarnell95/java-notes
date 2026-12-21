@@ -4,7 +4,7 @@ import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Q7 {
+public class Q10 {
   static final class Container<T> {
     private final Class<T> type;
 

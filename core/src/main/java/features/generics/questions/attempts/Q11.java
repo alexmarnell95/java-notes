@@ -3,7 +3,7 @@ package features.generics.questions.attempts;
 import java.util.*;
 import java.util.function.Function;
 
-public class Q8 {
+public class Q11 {
   interface Repository<T, ID> {
     void save(T entity);
 

@@ -1,6 +1,6 @@
 # Generics: practice questions
 
-Up to 10 questions, from very easy ("just define it") to medium ("use it to do this"). Later questions may build on earlier answers.
+12 questions, from very easy ("just define it") to medium ("use it to do this"). Later questions may build on earlier answers.
 - Model answers: [`answers/`](answers/), one class per question (`Q1.java`, `Q2.java`, ...). Facts worth memorising are listed under **Remember**.
 - My attempts: [`attempts/`](attempts/), with matching names, written before looking at the answers
 
@@ -12,9 +12,12 @@ Up to 10 questions, from very easy ("just define it") to medium ("use it to do t
 | 4 | Bounded type parameters | Easy–medium | Q3 |
 | 5 | `? extends` wildcards | Medium | Q4 |
 | 6 | `? super` wildcards and PECS | Medium | Q5 |
-| 7 | Type erasure | Medium | Q2 |
-| 8 | Generic interfaces | Medium | Q2 |
-| 9 | Putting it together | Medium | Q4–Q6 |
+| 7 | Extending generic classes | Easy–medium | Q2, Q4 |
+| 8 | Choosing a wildcard | Medium | Q5, Q6 |
+| 9 | `Comparable<? super T>` and `Comparator<? super T>` | Medium | Q4, Q6 |
+| 10 | Type erasure | Medium | Q2 |
+| 11 | Generic interfaces | Medium | Q2, Q7 |
+| 12 | Putting it together | Medium | Q4–Q6, Q9 |
 
 ---
 
@@ -78,7 +81,116 @@ static <T> void copy(List<? super T> destination, List<? extends T> source)   //
 
 Explain the rule "PECS", and which parameter of `copy` is the producer and which is the consumer.
 
-## Q7: Type erasure
+## Q7: Extending generic classes
+*Builds on Q2 and Q4.*
+Write a generic base class and three subclasses, as nested types inside `Q7`. Each subclass does something different with `T`: it keeps it, fixes it, or narrows it.
+```java
+static class Shelf<T> {
+    void add(T item)
+    T get(int index)
+    int size()
+}
+
+static final class LabelledShelf<T> extends Shelf<T> {                // keeps T
+    LabelledShelf(String label)
+    String label()
+}
+
+static final class BookShelf extends Shelf<String> {                  // fixes T to String
+    @Override void add(String title)    // throws IllegalArgumentException("blank title") if the title is blank, otherwise adds it
+    int totalLength()                   // the lengths of all the titles added together; 0 if empty
+}
+
+static final class NumberShelf<N extends Number> extends Shelf<N> {   // narrows T to Numbers
+    double total()                      // adds them all up using doubleValue(); 0.0 if empty
+}
+```
+- `Shelf` keeps its items in a `private final List<T>`. No casts anywhere.
+- In `main`:
+  - Add `"apple"` and `"pear"` to a `LabelledShelf<String>` labelled `"Fruit"`, and print `Fruit: 2 items`.
+  - Add `"Dune"` and `"Emma"` to a `BookShelf` and print its `totalLength()` (`8`). Then catch the exception from `add(" ")` and print `rejected: blank title`.
+  - Print the `total()` of a `NumberShelf<Integer>` holding 1, 2 and 3 (`6.0`), and of a `NumberShelf<Double>` holding 1.5 and 2.5 (`4.0`).
+- Which of these compile? Put each one in `main`. Comment out the ones that don't, and copy in the compiler error:
+  ```java
+  Shelf<Integer> a = ints;                       // ints is your NumberShelf<Integer>
+  Shelf<Number> b = ints;
+  Shelf<? extends Number> c = ints;
+  Shelf<String> d = books;                       // books is your BookShelf
+  NumberShelf<String> e = new NumberShelf<>();
+  ```
+- What would change if `BookShelf` extended the raw type `Shelf` (no `<String>`)? Would `@Override` on `add(String)` still compile? Would `totalLength()` need a cast?
+
+## Q8: Choosing a wildcard
+*Builds on Q5 and Q6.*
+Each method below compiles, but it's too strict: it rejects calls it should accept. Copy them into `Q8`. Then change each parameter to the most flexible type that still compiles: `?`, `? extends`, `? super`, or leave it as it is.
+```java
+static int countNulls(List<Object> list)              // how many elements are null
+static double average(List<Number> numbers)           // uses doubleValue(); 0.0 if the list is empty
+static void addZeros(List<Integer> list, int count)   // adds count zeros to the end
+static <T> void moveAll(List<T> from, List<T> to)     // adds every element of from to the end of to, then clears from
+static <T> void rotate(List<T> list)                  // moves the first element to the end; does nothing if the size is under 2
+```
+In `main`, these calls must compile and give these results:
+```java
+List<String> names = Arrays.asList("a", null, "b", null);   // List.of doesn't allow nulls
+List<Integer> ints = List.of(1, 2, 3, 4);
+List<Double> doubles = List.of(1.5, 2.5);
+List<Integer> empty = List.of();
+List<Number> numbers = new ArrayList<>();
+List<Object> objects = new ArrayList<>(List.of("x"));
+List<Integer> from = new ArrayList<>(List.of(1, 2));
+List<Number> to = new ArrayList<>(List.of(0.5));
+List<String> letters = new ArrayList<>(List.of("a", "b", "c"));
+
+countNulls(names)       // 2
+average(ints)           // 2.5
+average(doubles)        // 2.0
+average(empty)          // 0.0
+addZeros(numbers, 2)    // numbers is [0, 0]
+addZeros(objects, 1)    // objects is [x, 0]
+moveAll(from, to)       // to is [0.5, 1, 2], from is []
+rotate(letters)         // letters is [b, c, a]
+```
+Use typed variables like these, not inline `List.of(...)` calls. Java would infer an inline `List.of(1, 2)` as whatever type the parameter needs, and hide the problem.
+
+For each method, say in a comment which wildcard you chose and why. Also explain:
+- `moveAll` calls `from.clear()`. Does that still compile once `from` has a wildcard? Why?
+- Why can't `rotate` take a `List<?>`? (Try it and copy in the compiler error.)
+
+## Q9: `Comparable<? super T>` and `Comparator<? super T>`
+*Builds on Q4 and Q6.*
+Write, as nested types inside `Q9`:
+```java
+static class Employee implements Comparable<Employee> {
+    Employee(String name, int salary)
+    String name()
+    int salary()
+    public int compareTo(Employee other)    // by salary, lowest first
+    public String toString()                // e.g. "Bob (70000)"
+}
+
+static final class Manager extends Employee {   // no compareTo of its own: it inherits Employee's
+    Manager(String name, int salary)
+}
+```
+And these static methods. Each one throws `IllegalArgumentException` if the list is empty:
+```java
+static <T extends Comparable<T>> T maxStrict(List<T> list)            // your max from Q4, renamed
+static <T extends Comparable<? super T>> T max(List<T> list)          // the same body, with a wider bound
+static <T> T maxBy(List<T> list, Comparator<? super T> comparator)    // the largest element according to comparator
+```
+Use this test data:
+```java
+List<Employee> employees = List.of(new Employee("Alice", 50_000), new Employee("Bob", 70_000));
+List<Manager> managers = List.of(new Manager("Carol", 120_000), new Manager("Dave", 90_000));
+Comparator<Employee> byName = Comparator.comparing(Employee::name);
+```
+- `maxStrict(employees)` returns `Bob (70000)`. Show (in a comment) that `maxStrict(managers)` doesn't compile. Which `Comparable` does `Manager` implement, and which one does the bound ask for?
+- `max(managers)` returns `Carol (120000)`. Assign the result to a `Manager` variable, with no cast.
+- `maxBy(managers, byName)` returns `Dave (90000)`. Show (in a comment) that it wouldn't compile if the parameter were a plain `Comparator<T>`.
+- Copy `managers` into an `ArrayList` and sort it with `Collections.sort`. Printing it gives `[Dave (90000), Carol (120000)]`. Look up the signature of `Collections.sort`: why does it accept a `List<Manager>`?
+
+## Q10: Type erasure
 *Builds on Q2.*
 What is type erasure? Inside a generic class `Container<T>`, show (as commented-out lines, with the compiler error) three things it stops you doing:
 - creating a `new T()`
@@ -95,8 +207,8 @@ static final class Container<T> {
 ```
 In `main`, use a `Container<StringBuilder>` to create a `StringBuilder` and a `StringBuilder[]`. Then show erasure directly: is a `new ArrayList<String>()` the same class at runtime as a `new ArrayList<Integer>()`? And does `instanceof List<?>` compile?
 
-## Q8: Generic interfaces
-*Builds on Q2.*
+## Q11: Generic interfaces
+*Builds on Q2 and Q7.*
 Write a generic interface and an in-memory implementation of it:
 ```java
 interface Repository<T, ID> {
@@ -115,8 +227,8 @@ record User(String username, String email) { }       // the username is the id
 - `findAll()` should return a new list, so callers can't change the repository through it.
 - In `main`, create a `Repository<User, String>` with `new InMemoryRepository<>(User::username)`. Save two users, then print `findById` for one that exists and one that doesn't, and the size of `findAll()`.
 
-## Q9: Putting it together
-*Builds on Q4–Q6.*
+## Q12: Putting it together
+*Builds on Q4–Q6 and Q9.*
 Write a method that returns the key whose value is largest, or `null` if the map is empty. Start from this signature, then make it as flexible as possible:
 ```java
 static <K, V> K keyWithMaxValue(Map<K, V> map)
