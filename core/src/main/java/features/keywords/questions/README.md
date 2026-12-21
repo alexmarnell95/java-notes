@@ -57,10 +57,42 @@ Give `Animal` and `Dog extends Animal` both a `static String kind()` and an inst
 
 ## Q3: The trouble with static mutable state
 *Builds on Q1.*
-An `Order` class gives each order an id from `private static int nextId = 1`. Show two problems: two "tests" that each expect their first order to get id 1, and 4 threads creating orders at once (look for duplicate ids). Then fix both.
+An order class gives each order an id from a static counter:
+```java
+static final class StaticOrder {
+    private static int nextId = 1;
+    final int id;
+    StaticOrder()                 // id = nextId++
+}
+```
+Show two problems:
+- two "tests" that each expect their first order to get id 1 (create an order, then a couple more, and print the ids each "test" sees)
+- 4 threads each creating 100,000 orders at once: collect the ids in a `ConcurrentHashMap.newKeySet()` and print how many are distinct
+
+Then fix both with a counter object that's passed in, rather than static:
+```java
+static final class IdGenerator {
+    long nextId()                 // thread-safe: use an AtomicLong
+}
+static final class Order {
+    final long id;
+    Order(IdGenerator ids)
+}
+```
 
 ## Q4: Static nested or inner class?
-A `Playlist` has a nested `Song` class (a title and a length) and a nested iterator over its songs. Which should be `static`, and why? Show the hidden reference an inner class can keep to its outer object, and how that keeps a large `Playlist` alive when you only kept one `Song`.
+A playlist has two nested classes: a song, and an iterator over its songs. Which should be `static`, and why?
+```java
+static final class Playlist implements Iterable<Playlist.Song> {
+    private final String name;
+    private final byte[] coverArt = new byte[50_000_000];    // makes a leak easy to see
+    private final List<Song> songs = new ArrayList<>();
+    Playlist(String name)
+    void add(Song song)
+    // nested: Song (a title and a length in seconds), and SongIterator implements Iterator<Song>
+}
+```
+Then show the hidden reference an inner class can keep to its outer object. Add an inner (non-static) `InnerSong` whose `toString()` uses the playlist's `name`. Keep one song, drop the playlist (`playlist = null`), and check with a `WeakReference<Playlist>` and `System.gc()` whether the playlist was collected. Do this once for a static `Song` and once for an `InnerSong`.
 
 ## Q5: `final` is not immutable
 *Builds on [OOP](../../oop/questions/README.md) Q3.*

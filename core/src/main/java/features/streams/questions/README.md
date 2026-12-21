@@ -22,15 +22,29 @@ Most questions use this record: `record Person(String name, int age, String city
 ---
 
 ## Q1: What a stream is
-What is a stream, and how is it different from a collection? What's the difference between an *intermediate* and a *terminal* operation? Give the names of three of each.
+What is a stream, and how is it different from a collection? What's the difference between an *intermediate* and a *terminal* operation? Answer in comments, and give the names of three of each.
+
+In `main`, start from `List.of(5, 2, 8, 1, 9)` and, in one pipeline, keep the numbers greater than 2, multiply each by 10, sort them and collect them to a list (`[50, 80, 90]`). Label each step in a comment as source, intermediate or terminal, and print the original list to show it hasn't changed.
+
+Questions 2–6 all use this data. Put it in your `Q2`, and reuse it from the later questions as `Q2.PEOPLE`:
+```java
+record Person(String name, int age, String city) { }
+
+static final List<Person> PEOPLE = List.of(
+        new Person("Carol", 35, "London"),
+        new Person("Alice", 30, "Paris"),
+        new Person("Bob", 25, "London"),
+        new Person("Dave", 41, "Berlin"),
+        new Person("Eve", 28, "Paris"));
+```
 
 ## Q2: `filter`, `map`, `sorted`, `toList`
 *Builds on Q1.*
-From a list of `Person`, get the names of everyone aged 30 or over, upper-cased, in alphabetical order.
+In a single stream pipeline, get a `List<String>` of the names of everyone aged 30 or over, upper-cased, in alphabetical order. Expected: `[ALICE, CAROL, DAVE]`.
 
 ## Q3: Numbers: `reduce`, `sum`, `average`
 *Builds on Q2.*
-- Find the total and the average age of the people, using `mapToInt`.
+- Find the total age (`int`) and the average age (`double`) of `PEOPLE`, using `mapToInt`.
 - Then find the total using `reduce` instead.
 - Then use `IntStream.rangeClosed` to sum the numbers from 1 to 100.
 
@@ -39,43 +53,61 @@ Why is `mapToInt` better than `map` here?
 ## Q4: `Collectors`: `toMap`, `joining`
 *Builds on Q2.*
 - Build a `Map<String, Integer>` of name to age.
-- Then build a map of city to name. What goes wrong when two people live in the same city, and how do you fix it?
-- Finally, join all the names into one string: `"[Alice, Bob, ...]"`.
+- Then build a `Map<String, String>` of city to name. What goes wrong when two people live in the same city (catch and print the exception)? Fix it by passing a merge function to `toMap` that joins the names, e.g. `London=Carol & Bob`, and a `TreeMap::new` so the cities come out sorted.
+- Finally, join all the names into one `String`: `"[Carol, Alice, Bob, Dave, Eve]"`.
 
 ## Q5: Grouping and partitioning
 *Builds on Q4.*
-Produce:
+Using `Collectors.groupingBy` and `partitioningBy`, produce and print:
 - people grouped by city: `Map<String, List<Person>>`
-- the number of people in each city
-- the names (not the whole `Person`) in each city
-- the average age per city
-- people split into under-30s and 30-and-over, using `partitioningBy`
+- the number of people in each city: `Map<String, Long>`
+- the names (not the whole `Person`) in each city: `Map<String, List<String>>`
+- the average age per city: `Map<String, Double>`
+- people split into under-30s and 30-and-over: `Map<Boolean, List<Person>>`
 
 ## Q6: `Optional`
 *Builds on Q2.*
-- Find the first person from "Paris". If there is none, use a default.
-- Find the oldest person and print their name if one exists.
+- Find the name of the first person from `"Paris"`, or `"nobody"` if there is none.
+- Find the oldest person and print their name if one exists (use `max` and `ifPresent`).
 
-Explain the difference between `orElse` and `orElseGet`. Why should you avoid calling `get()` on an `Optional`?
+Then explain the difference between `orElse` and `orElseGet` by writing:
+```java
+static String expensiveDefault()    // prints "computing default..." and returns a String
+```
+Call `Optional.of("Alice").orElse(expensiveDefault())` and `.orElseGet(Q6::expensiveDefault)`, and see which one prints. Then look for someone from `"Madrid"` with `orElseGet`: now the default is needed, so it runs. Why should you avoid calling `get()` on an `Optional`?
 
 ## Q7: `flatMap`
 *Builds on Q2.*
-- Given a list of sentences, produce a sorted list of all the distinct words.
-- Given a list of `Order(id, List<String> items)`, produce one list of every item ordered.
+- Given `List.of("the quick brown fox", "the lazy dog", "quick quick")`, produce a sorted `List<String>` of all the distinct words: `[brown, dog, fox, lazy, quick, the]`.
+- Given `record Order(int id, List<String> items)` and two orders, `(1, [pen, ink])` and `(2, [paper])`, produce one `List<String>` of every item ordered: `[pen, ink, paper]`.
 
 ## Q8: Laziness, reuse and infinite streams
 *Builds on Q1.*
-- Use `peek` to show the order in which a `filter → map → findFirst` pipeline processes elements.
-- Show what happens if you use the same stream twice.
-- Generate the first 10 powers of 2 with `Stream.iterate`.
+- Use `peek` to print each element as it passes through a `filter → map → findFirst` pipeline over `List.of("apple", "banana", "cherry", "date")`, looking for the first word longer than 5 letters, upper-cased. Which elements are never looked at?
+- Store a stream in a variable and call two terminal operations on it. What happens? (Catch and print the exception.)
+- Generate the first 10 powers of 2 with `Stream.iterate` and `limit`: `[1, 2, 4, ..., 512]`.
 
 ## Q9: Parallel streams
 *Builds on Q3.*
-Sum the numbers 1 to 10 million with a sequential stream and with a parallel stream. Then show that adding to a shared `ArrayList` from a parallel `forEach` gives the wrong result, and fix it. When are parallel streams worth using?
+- Sum the numbers 1 to 10 million (as a `long`: e.g. `IntStream.rangeClosed(1, 10_000_000).asLongStream().sum()`) with a sequential stream and with a parallel stream, timing each.
+- Show that adding the numbers 0 to 99,999 to a shared `ArrayList` from a parallel `forEach` gives the wrong size (or an exception). Then fix it with `collect`/`toList()` instead.
+
+When are parallel streams worth using?
 
 ## Q10: Putting it together: sales report
 *Builds on Q4–Q7.*
-Given `Sale(region, product, quantity, unitPrice)` records, produce:
-1. the total revenue per region, sorted by region
-2. the best-selling product (by quantity) in each region
-3. the regions whose revenue is above the average region revenue
+Given:
+```java
+record Sale(String region, String product, int quantity, double unitPrice) {
+    double revenue()    // quantity x unitPrice
+}
+
+List<Sale> sales = List.of(
+        new Sale("North", "Widget", 10, 2.5), new Sale("North", "Gadget", 3, 10.0),
+        new Sale("North", "Widget", 5, 2.5), new Sale("South", "Gadget", 8, 10.0),
+        new Sale("South", "Widget", 2, 2.5), new Sale("East", "Doohickey", 20, 1.0));
+```
+produce and print, with streams:
+1. `Map<String, Double>`: the total revenue per region, sorted by region (hint: `groupingBy` with a `TreeMap::new` argument)
+2. the best-selling product (by total quantity) in each region, e.g. `best in North: Widget`
+3. `List<String>`: the regions whose revenue is above the average region revenue

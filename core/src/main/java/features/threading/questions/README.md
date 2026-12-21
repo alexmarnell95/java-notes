@@ -22,54 +22,98 @@ These questions use raw `Thread`s on purpose, to learn the basics. The higher-le
 ---
 
 ## Q1: Creating and starting threads
-Start a thread in three ways:
-- by extending `Thread`
-- by passing a `Runnable` to `new Thread(...)`
-- with a lambda
+Start a thread in three ways, each printing `Thread.currentThread().getName()`:
+```java
+static final class MyThread extends Thread {      // 1. extend Thread
+    @Override public void run()
+}
+static final class MyTask implements Runnable {   // 2. pass a Runnable to new Thread(new MyTask())
+    @Override public void run()
+}
+// 3. pass a lambda: new Thread(() -> ...)
+```
+`join()` each one so `main` finishes last. Then call `run()` directly on a fourth thread object: which thread's name does it print?
 
-Print the current thread's name from each. What's the difference between calling `start()` and calling `run()`? Which way of creating a thread is preferred, and why?
+What's the difference between calling `start()` and calling `run()`? Which way of creating a thread is preferred, and why?
 
 ## Q2: Thread states
 *Builds on Q1.*
-List the six states a `Thread` can be in. Write a program that shows a thread in `NEW`, `RUNNABLE` (or `TIMED_WAITING`) and `TERMINATED` using `getState()`. What causes `BLOCKED` and `WAITING`?
+List the six states a `Thread` can be in (as a comment). In `main`, create a thread whose task sleeps for 200 ms, and print its `getState()`:
+1. before `start()` (`NEW`)
+2. shortly after starting, while it sleeps (`TIMED_WAITING`)
+3. after `join()` (`TERMINATED`)
+
+What causes `BLOCKED` and `WAITING`?
 
 ## Q3: `join` and `sleep`
 *Builds on Q1.*
-Start three worker threads. Each sleeps for a different random time and then prints that it's done. The main thread must print "all done" only after **all three** have finished. What does `join()` guarantee besides waiting?
+Start three worker threads. Each sleeps for a different random time (e.g. 100–500 ms, using `ThreadLocalRandom`) and then prints that it's done and how long it slept. The main thread must print "all done" only after **all three** have finished. What does `join()` guarantee besides waiting?
 
 ## Q4: A race condition
 *Builds on Q3.*
-Two threads each increment a shared `int` counter 100,000 times. Print the final value. Why is it usually less than 200,000? Explain what `count++` really does.
+Two threads each increment a shared `static int count = 0` 100,000 times with `count++`. Join both, then print the final value. Why is it usually less than 200,000? Explain (in a comment) what `count++` really does.
 
 ## Q5: `synchronized`
 *Builds on Q4.*
-Fix Q4 twice: once with a `synchronized` method, and once with a `synchronized` block on a private lock object. What two guarantees does `synchronized` provide?
+Fix Q4 twice, with two counter classes:
+```java
+static final class SyncMethodCounter {
+    synchronized void increment()
+    synchronized int get()
+}
+static final class SyncBlockCounter {
+    private final Object lock = new Object();
+    void increment()      // synchronized (lock) { ... }
+    int get()
+}
+static void runTwoThreads(Runnable task) throws InterruptedException    // runs task on two threads, waits for both
+```
+Call `runTwoThreads(() -> { for 100,000 times: counter.increment(); })` for each counter, and check both print 200,000. What two guarantees does `synchronized` provide?
 
 ## Q6: `volatile`
 *Builds on Q5.*
-- Write a worker thread that loops `while (running)` until another thread sets `running = false`. Explain why it might never stop without `volatile`.
-- Then explain why `volatile` would **not** fix Q4's counter.
+- Write a worker thread that loops `while (running)`, counting iterations, until `main` sets `running = false` after 100 ms. Declare the flag as `static volatile boolean running = true;`, and print the count after joining the worker. Explain why it might never stop without `volatile`.
+- Then explain (in a comment) why `volatile` would **not** fix Q4's counter.
 
 ## Q7: `wait` and `notifyAll`
 *Builds on Q5.*
-Write a `Mailbox` that holds at most one message:
-- `put(message)` waits while the mailbox is full
-- `take()` waits while it's empty
-
-Run a producer that sends 5 messages and a consumer that receives them. Why must `wait()` be called in a loop, and inside `synchronized`?
+Write a mailbox that holds at most one message:
+```java
+static final class Mailbox {
+    private String message;                                         // null when empty
+    synchronized void put(String newMessage) throws InterruptedException    // waits while full
+    synchronized String take() throws InterruptedException                  // waits while empty
+}
+```
+Run a producer thread that puts `"message 1"` to `"message 5"`, and a consumer thread that takes and prints 5 messages. Why must `wait()` be called in a loop, and inside `synchronized`?
 
 ## Q8: Interrupting a thread
 *Builds on Q3.*
-Write a worker that does work in a loop, with a `sleep` in each iteration, until it's interrupted. The main thread interrupts it after a short time. Handle `InterruptedException` correctly. What does "restore the interrupt flag" mean, and why does it matter?
+Write a worker that loops `while (!Thread.currentThread().isInterrupted())`, printing "working" and sleeping 50 ms each time. The main thread interrupts it after about 200 ms, then joins it.
+
+Handle `InterruptedException` correctly: catch it, restore the interrupt flag with `Thread.currentThread().interrupt()`, and let the loop end. What does "restore the interrupt flag" mean, and why does it matter?
 
 ## Q9: Deadlock
 *Builds on Q5.*
-Create a deadlock with two threads and two locks, detect it with `ThreadMXBean.findDeadlockedThreads()`, then fix it. Your program must still finish. What are the four conditions for a deadlock, and which one does your fix break?
+Write a helper that makes a thread lock two objects in a given order:
+```java
+static Thread lockInOrder(String name, Object first, Object second, CountDownLatch bothHoldFirst)
+// the thread locks `first`, counts down and waits on the latch (so both threads hold their first lock),
+// then locks `second` and prints "<name> got both locks". Make it a daemon thread.
+```
+1. Start two threads that take locks `A, B` and `B, A`: they deadlock. Detect it with `ManagementFactory.getThreadMXBean().findDeadlockedThreads()` and print how many threads are deadlocked.
+2. Fix it with two new threads that take two new locks (C and D) in the **same** order, and show they both finish. (Think about whether the latch still makes sense.)
+
+Your program must still exit. What are the four conditions for a deadlock, and which one does your fix break?
 
 ## Q10: Virtual threads
 *Builds on Q1 and Q3.*
-Run 10,000 tasks that each sleep for 100 ms:
+Write:
+```java
+static long run(ExecutorService executor, int tasks)    // submits `tasks` tasks that each sleep 100 ms, waits for all; returns ms taken
+```
+(Hint: `try (executor) { ... }` closes the executor, which waits for every task.) Run 10,000 tasks:
 - with `Executors.newVirtualThreadPerTaskExecutor()`
-- with a fixed pool of 100 platform threads
+- with `Executors.newFixedThreadPool(100)`
 
 Compare the times, and explain the difference. When should you use virtual threads, and when won't they help?

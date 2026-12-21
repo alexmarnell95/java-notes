@@ -21,73 +21,187 @@ Put the classes each answer needs inside that question's file as nested `static`
 
 ---
 
+Money in these questions is stored as a `long` number of **pence** (e.g. `10_000` = £100.00), never as a `double`: a `double` can't store most decimal amounts exactly.
+
 ## Q1: The four principles
-Name the four principles of object-oriented programming and describe each in a sentence or two. Then write a tiny example (e.g. animals that speak) that uses all four, and point out where each one appears.
+Name the four principles of object-oriented programming and describe each in a sentence or two (as a comment). Then write a tiny example that uses all four, and point out where each one appears:
+```java
+abstract static class Animal {
+    private final String name;
+    Animal(String name)
+    String name()
+    abstract String speak();          // e.g. "Woof"
+}
+static final class Dog extends Animal { ... }
+static final class Cat extends Animal { ... }
+```
+In `main`, put a `Dog` and a `Cat` in a `List<Animal>` and print `name() + " says " + speak()` for each.
 
 ## Q2: Encapsulation
-Write a `BankAccount` class with an owner name and a balance.
-- `deposit(amount)` and `withdraw(amount)` reject amounts that are zero or negative.
-- `withdraw` rejects any amount larger than the balance.
-- `getBalance()` returns the balance.
-
-Code outside the class must not be able to change the balance except through `deposit` and `withdraw`. In `main`, show a successful deposit and withdrawal, and an over-withdrawal being rejected.
+Write a bank account whose balance can only change through its methods:
+```java
+static class BankAccount {                    // not final: Q4 extends it
+    private final String owner;
+    private long balance;                     // in pence, starts at 0
+    BankAccount(String owner)                 // IllegalArgumentException if the owner is null or blank
+    public void deposit(long amount)          // IllegalArgumentException if amount <= 0
+    public void withdraw(long amount)         // IllegalArgumentException if amount <= 0;
+                                              // IllegalStateException if amount > balance
+    public long getBalance()
+    public String getOwner()
+}
+```
+The same "must be positive" check is needed twice: put it in a `private static void requirePositive(long amount)` helper. In `main`, show a successful deposit and withdrawal, and an over-withdrawal being rejected (catch and print the exception).
 
 ## Q3: Protecting a list field
-Write a `Team` class with a name and a list of member names.
-- `addMember(name)` rejects blank names and names already in the team.
-- `getMembers()` returns the members.
-
-Make sure code outside the class can't add or remove members any other way. For example, `team.getMembers().add("x")` must not change the team.
+Write:
+```java
+static final class Team {
+    private final String name;
+    private final List<String> members = new ArrayList<>();
+    Team(String name)
+    public void addMember(String member)      // IllegalArgumentException if blank, or already in the team
+    public List<String> getMembers()          // must not let callers change the team
+    public String getName()
+}
+```
+Make sure code outside the class can't add or remove members any other way. In `main`, show that `team.getMembers().add("x")` fails (or at least doesn't change the team), and that a duplicate member is rejected.
 
 ## Q4: Inheritance
 *Builds on Q2.*
-Create `SavingsAccount`, which extends your `BankAccount` from Q2 and adds:
-- an annual interest rate, and `applyInterest()`, which adds one year's interest to the balance
-- a minimum balance: `withdraw` must reject a withdrawal that would take the balance below it
+Create a subclass of Q2's account:
+```java
+static final class SavingsAccount extends Q2.BankAccount {
+    private final double annualInterestRate;  // e.g. 0.05 for 5%
+    private final long minimumBalance;        // in pence
+    SavingsAccount(String owner, double annualInterestRate, long minimumBalance)
+                                              // IllegalArgumentException if either is negative
+    @Override public void withdraw(long amount)   // IllegalStateException if it would go below the minimum balance
+    public void applyInterest()               // adds one year's interest to the balance
+}
+```
+Reuse `BankAccount`'s code rather than copying it (`super(...)`, `super.withdraw(...)`, `deposit(...)`). Don't change `BankAccount`'s `private` balance to make this easier.
 
-Reuse `BankAccount`'s code rather than copying it. Don't change `BankAccount`'s `private` balance to make this easier.
+In `main`: create `new SavingsAccount("Bob", 0.05, 1_000)`, deposit 10,000, apply interest, print the balance, then show a withdrawal below the minimum being rejected.
 
 ## Q5: Abstraction
-Write an abstract class `Shape` with:
-- abstract methods `area()` and `perimeter()`
-- a normal (concrete) method `describe()` that returns a string like `"Circle: area 3.14, perimeter 6.28"`
-
-Then write `Circle` and `Rectangle` subclasses. What can't you do with an abstract class that you can do with a normal one?
+Write:
+```java
+abstract static class Shape {
+    private final String name;
+    protected Shape(String name)
+    abstract double area();
+    abstract double perimeter();
+    String describe()                         // e.g. "Circle: area 3.14, perimeter 6.28" (2 decimal places)
+    String name()
+}
+static final class Circle extends Shape { Circle(double radius) }
+static final class Rectangle extends Shape { Rectangle(double width, double height) }
+```
+Print `describe()` for `new Circle(1)` and `new Rectangle(2, 3)`, both stored in `Shape` variables. What can't you do with an abstract class that you can do with a normal one?
 
 ## Q6: Polymorphism
 *Builds on Q5.*
 Using your shapes from Q5, write:
-- `totalArea(List<Shape>)`, which returns the sum of all the areas
-- `largest(List<Shape>)`, which returns the shape with the biggest area
-
-Then add a new `Triangle` shape (equilateral, given its side length). Show that both methods work with triangles **without any changes to them**.
+```java
+static double totalArea(List<Q5.Shape> shapes)     // the sum of all the areas
+static Q5.Shape largest(List<Q5.Shape> shapes)     // the shape with the biggest area
+```
+Then add a new shape:
+```java
+static final class Triangle extends Q5.Shape {     // equilateral
+    Triangle(double side)                          // area = sqrt(3) / 4 x side², perimeter = 3 x side
+}
+```
+Show that both methods work with triangles **without any changes to them**.
 
 ## Q7: Overloading vs overriding
 *Builds on Q5.*
-In one sentence each, explain the difference between overloading and overriding a method.
+In one sentence each (as a comment), explain the difference between overloading and overriding a method.
 
-Then write two overloaded methods, `print(Shape)` and `print(Circle)`. Call them with a `Circle` stored in a `Circle` variable, and again with a `Circle` stored in a `Shape` variable. Also call `area()` through the `Shape` variable. For each call, which method runs, and does Java decide that when it compiles or when it runs?
+Then write two overloaded methods:
+```java
+static String print(Q5.Shape shape)      // "print(Shape) -> " + shape.describe()
+static String print(Q5.Circle circle)    // "print(Circle) -> " + circle.describe()
+```
+Call `print` with a `Circle` stored in a `Q5.Circle` variable, and again with a `Circle` stored in a `Q5.Shape` variable. Also call `area()` through the `Shape` variable. For each call, which method runs, and does Java decide that when it compiles or when it runs?
 
 ## Q8: Interfaces
-Write a `Payable` interface with `amountDue()` and `payee()`, plus a default method `summary()` that formats them into one line.
+Write:
+```java
+interface Payable {
+    long amountDue();                         // in pence
+    String payee();
+    default String summary()                  // one line, e.g. "Office Supplies Ltd            GBP     123.45"
+}
+```
+Hint for `summary()`: `String.format("%-30s GBP %,10.2f", payee(), amountDue() / 100.0)`.
 
 Implement it with two classes that are otherwise unrelated:
-- `Invoice`: a supplier and an amount
-- `Contractor`: a name, a day rate and the number of days worked
-
-Write `totalDue(List<Payable>)`. Then explain when you'd choose an interface and when an abstract class.
+```java
+static final class Invoice implements Payable {
+    Invoice(String supplier, long amount)
+}
+static final class Contractor implements Payable {
+    Contractor(String name, long dayRate)
+    public void logDays(int days)             // adds to the days worked
+}
+```
+Then write:
+```java
+static long totalDue(List<Payable> payables)
+```
+Print each `summary()` and the total. Then explain when you'd choose an interface and when an abstract class.
 
 ## Q9: Composition over inheritance
-Model a `Car` that has an `Engine`. Support a petrol engine and an electric engine, and let a car have its engine replaced after it's built (a conversion). `car.start()` should report which engine started.
+Model a car that *has* an engine, which can be replaced after the car is built (a conversion):
+```java
+interface Engine {
+    String start();                           // e.g. "petrol engine: vroom"
+}
+static final class PetrolEngine implements Engine { ... }
+static final class ElectricEngine implements Engine { ... }   // "electric engine: whirr"
 
-Explain why `Car` *has an* `Engine` here, instead of `PetrolCar` and `ElectricCar` extending `Car`.
+static final class Car {
+    private final String model;
+    private Engine engine;
+    Car(String model, Engine engine)
+    public String start()                     // "Mini started with petrol engine: vroom"
+    public void replaceEngine(Engine newEngine)
+}
+```
+Start a car, replace its engine, and start it again. Explain why `Car` *has an* `Engine` here, instead of `PetrolCar` and `ElectricCar` extending `Car`.
 
 ## Q10: Putting it together: payroll
 *Builds on Q3, Q8 and Q9.*
 Build a small payroll system:
-- An abstract `Employee` with an id and a name, which implements `Payable` from Q8.
-- `SalariedEmployee`: an annual salary, paid monthly (annual ÷ 12).
-- `HourlyEmployee`: an hourly rate. `logHours(hours)` adds to this month's hours. Hours over 160 are paid at 1.5×.
-- `Payroll`: holds any `Payable`s (employees, and also Q8's invoices and contractors). It has `add`, `total()` and `payslips()`, and doesn't expose its internal list (Q3).
+```java
+abstract static class Employee implements Q8.Payable {
+    private final String id;
+    private final String name;
+    protected Employee(String id, String name)
+    @Override public String payee()           // e.g. "Alice (E001)"
+    // amountDue() is left to the subclasses
+}
+static final class SalariedEmployee extends Employee {
+    SalariedEmployee(String id, String name, long annualSalary)   // pence; paid monthly: annual / 12
+}
+static final class HourlyEmployee extends Employee {
+    HourlyEmployee(String id, String name, long hourlyRate)       // pence
+    public void logHours(int hours)           // ADDS to this month's hours; IllegalArgumentException if hours <= 0
+    // hours over 160 are paid at 1.5x
+}
+static final class Payroll {
+    public void add(Q8.Payable payee)
+    public List<Q8.Payable> payees()          // must not expose the internal list (Q3)
+    public long total()
+    public List<String> payslips()            // one summary() per payee
+}
+```
+In `main`, run a month's payroll for:
+- Alice, salaried at £48,000 a year (`4_800_000`)
+- Carol, hourly at £20 (`2_000`), who logs 150 hours and then 20 more
+- Q8's contractor Dave (£500 a day, 2 days)
+- an invoice from "Office Supplies Ltd" for £123.45
 
-In `main`, run a month's payroll. Then list where each of the four principles, and composition, appears in your design.
+Print the payslips and the total (expected: £8,623.45). Then list where each of the four principles, and composition, appears in your design.
