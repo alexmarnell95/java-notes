@@ -26,6 +26,9 @@ public final class Q5 {
         for (String token : postfix.trim().split("\\s+")) {
             switch (token) {
                 case "+", "-", "*", "/" -> {
+                    if (stack.size() < 2) {
+                        throw new IllegalArgumentException("malformed expression: " + postfix);
+                    }
                     long right = stack.pop();       // popped first = right-hand side
                     long left = stack.pop();
                     stack.push(switch (token) {

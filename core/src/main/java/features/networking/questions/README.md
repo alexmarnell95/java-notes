@@ -48,7 +48,7 @@ Change the server so it handles **many** clients at the same time:
   static void handle(Socket client)    // reads the client's name, sleeps 100 ms (slow work), replies "hello <name>"
   ```
 
-Connect 5 clients at once (each on its own virtual thread), and time how long it takes for all of them to be answered. It should be about 100 ms, not 500. What would happen with Q2's single-threaded server?
+Connect 5 clients at once, named `client-1` to `client-5` (each on its own virtual thread), and time how long it takes for all of them to be answered. It should be about 100 ms, not 500. What would happen with Q2's single-threaded server?
 
 ## Q4: Message framing over TCP
 *Builds on Q2.*
@@ -63,9 +63,9 @@ Why can't you assume that one `write` on the sender equals one `read` on the rec
 
 ## Q5: UDP datagrams
 *Builds on Q1.*
-Create two `DatagramSocket`s on the loopback address. Send three short datagrams from one to the other, and on the receiving side print each message with the sender's port.
+Create two `DatagramSocket`s on the loopback address. Send three short datagrams (`"one"`, `"two"` and `"three"`) from one to the other, and on the receiving side print each message with the sender's port.
 
-Then send a longer datagram, and receive it into a `DatagramPacket` with only a 4-byte buffer. What happens to the rest? What's the practical maximum size for a datagram?
+Then send `"0123456789"`, and receive it into a `DatagramPacket` with only a 4-byte buffer. What happens to the rest? What's the practical maximum size for a datagram?
 
 ## Q6: UDP with timeouts and retries
 *Builds on Q5.*
@@ -75,9 +75,11 @@ Write a UDP "ping" client:
 
 The server (on a background thread) deliberately ignores the first two requests, then replies `"pong"`. Why does reliability have to be built into the application when using UDP?
 
+Expected: attempts 1 and 2 time out, and attempt 3 gets `pong`.
+
 ## Q7: Multicast
 *Builds on Q5.*
-Start two receivers (threads with their own `MulticastSocket`) that join the group `static final String GROUP = "239.1.2.3";` on a chosen network interface, then a sender that sends three "price updates" (e.g. `"AAPL 190.10"`) to the group, with a TTL of 0 so nothing leaves your machine. Both receivers should print every message.
+Start two receivers (threads with their own `MulticastSocket`) that join the group `static final String GROUP = "239.1.2.3";` on a chosen network interface, then a sender that sends three "price updates" (`"AAPL 190.10"`, `"AAPL 190.12"` and `"AAPL 190.09"`) to the group, with a TTL of 0 so nothing leaves your machine. Both receivers should print every message.
 
 Pick the interface with a helper:
 ```java
@@ -96,13 +98,15 @@ Turn on `TCP_NODELAY` (`setTcpNoDelay(true)`) and `SO_KEEPALIVE`, and print them
 ## Q9: HTTP with `HttpClient`
 Start a tiny HTTP server with the JDK's `com.sun.net.httpserver.HttpServer` on a free loopback port, with:
 - `GET /hello`, which returns `"hello from the server"`
-- `POST /echo`, which returns the request body, or `405` for any other method
+- `POST /echo`, which returns `"you sent: "` plus the request body, or `405` with the body `"POST only"` for any other method
 
 Write a helper for the handlers:
 ```java
 static void respond(HttpExchange exchange, int status, String body) throws IOException    // sends the status and a UTF-8 body
 ```
-Call the server with `java.net.http.HttpClient`: `GET /hello` with `send` (synchronous), `POST /echo` with `sendAsync`, and `GET /echo` to see the 405. Print each status code and body, then stop the server.
+Call the server with `java.net.http.HttpClient`: `GET /hello` with `send` (synchronous), `POST /echo` with `sendAsync` and the body `"some data"`, and `GET /echo` to see the 405. Print each status code and body, then stop the server.
+
+Expected: `200 hello from the server`, `200 you sent: some data` and `405 POST only`.
 
 ## Q10: Putting it together: a key-value server
 *Builds on Q3 and Q4.*
@@ -115,4 +119,16 @@ static void serve(Socket client)    // reads lines and replies with execute(line
 static void runClient(String name, int port, List<String> commands) throws IOException
 // connects, sends each command, prints "<name>: <command> -> <reply>", then sends QUIT
 ```
-Accept clients in a loop and serve each on a virtual thread. Test it with one client that sets a value, then two clients at once: one that reads, adds and deletes keys, and one that sends bad commands.
+Accept clients in a loop and serve each on a virtual thread. Test it with `alice` first, then `bob` and `carol` at the same time:
+
+| Client | Command | Reply |
+|---|---|---|
+| alice | `SET colour blue` | `OK` |
+| alice | `GET colour` | `blue` |
+| bob | `GET colour` | `blue` |
+| bob | `SET size large` | `OK` |
+| bob | `DEL colour` | `OK` |
+| bob | `GET colour` | `NOT_FOUND` |
+| carol | `FLY away` | `ERROR unknown command FLY` |
+| carol | `GET` | `ERROR usage: GET key` |
+| carol | `SET only-key` | `ERROR usage: SET key value` |

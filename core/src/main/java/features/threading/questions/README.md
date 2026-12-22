@@ -47,11 +47,11 @@ What causes `BLOCKED` and `WAITING`?
 
 ## Q3: `join` and `sleep`
 *Builds on Q1.*
-Start three worker threads. Each sleeps for a different random time (e.g. 100–500 ms, using `ThreadLocalRandom`) and then prints that it's done and how long it slept. The main thread must print "all done" only after **all three** have finished. What does `join()` guarantee besides waiting?
+Start three worker threads. Each sleeps for a random time from 100 to 500 ms (`ThreadLocalRandom.current().nextInt(100, 501)`) and then prints e.g. `worker 2 done after 214 ms`. The main thread must print "all done" only after **all three** have finished. What does `join()` guarantee besides waiting?
 
 ## Q4: A race condition
 *Builds on Q3.*
-Two threads each increment a shared `static int count = 0` 100,000 times with `count++`. Join both, then print the final value. Why is it usually less than 200,000? Explain (in a comment) what `count++` really does.
+Two threads each increment a shared `static int count = 0` 100,000 times with `count++`. Join both, then print e.g. `expected 200000, got 133166` (your number will vary from run to run). Why is it usually less than 200,000? Explain (in a comment) what `count++` really does.
 
 ## Q5: `synchronized`
 *Builds on Q4.*
@@ -86,6 +86,8 @@ static final class Mailbox {
 }
 ```
 Run a producer thread that puts `"message 1"` to `"message 5"`, and a consumer thread that takes and prints 5 messages. Why must `wait()` be called in a loop, and inside `synchronized`?
+
+Expected: the consumer prints `message 1` to `message 5`, in order.
 
 ## Q8: Interrupting a thread
 *Builds on Q3.*

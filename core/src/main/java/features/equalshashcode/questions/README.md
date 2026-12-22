@@ -3,6 +3,7 @@
 Up to 10 questions, from very easy ("just define it") to medium ("use it to do this"). Later questions may build on earlier answers.
 - Model answers: [`answers/`](answers/), one class per question (`Q1.java`, `Q2.java`, ...). Facts worth memorising are listed under **Remember**.
 - My attempts: [`attempts/`](attempts/), with matching names, written before looking at the answers
+- In the test data, a line with no semicolon is something to print (or work out), and the comment after it is the result to expect.
 
 Put the classes each answer needs inside that question's file as nested `static` classes. A later question can then reuse them, e.g. `Q4` uses `Q3.Point`.
 
@@ -26,7 +27,7 @@ What's the difference between `==` and `equals()` when comparing two objects? Wh
 
 In `main`, print `==` and `equals` for:
 - two `String`s created with `new String("hello")`
-- two objects of a simple class of your own, `static final class Dog` with a `private final String name` and a `toString()`, but **no** `equals`
+- two `new Dog("Rex")` objects, where `Dog` is a simple class of your own: `static final class Dog` with a `private final String name` and a `toString()`, but **no** `equals`
 
 ## Q2: What `hashCode()` is for
 *Builds on Q1.*
@@ -49,6 +50,17 @@ static final class Point {
 ```
 Show that two separately created `Point(1, 2)` objects are `equals` (but not `==`), and that a `HashSet` treats them as the same element (its size is 1 after adding both).
 
+**Test data:**
+```java
+Point a = new Point(1, 2);
+a                                // Point(1, 2)
+a.equals(new Point(1, 2))        // true
+a == new Point(1, 2)             // false
+a.equals(new Point(2, 1))        // false
+a.equals("Point(1, 2)")          // false: a different type
+a.equals(null)                   // false: no exception
+```
+
 ## Q4: Overriding `equals` without `hashCode`
 *Builds on Q3.*
 Copy your `Point` as `PointWithoutHashCode`, with the same `equals` but no `hashCode`. Add `new PointWithoutHashCode(1, 2)` to a `HashSet`, then:
@@ -69,13 +81,15 @@ static final class MutablePoint {
     // equals, hashCode and toString as in Q3
 }
 ```
-Add a point to a `HashSet`, then call `setX` on that same point. Print whether the set still `contains` it, whether `remove` works, and what printing the set shows. Explain what happened, and how to avoid it.
+Add `new MutablePoint(1, 2)` to a `HashSet`, then call `setX(99)` on that same point. Print whether the set still `contains` it, whether `remove` works, and what printing the set shows. Explain what happened, and how to avoid it.
 
 ## Q6: Records
 *Builds on Q3.*
-Rewrite `Point` as `record Point(int x, int y) { }`. What do you get without writing it yourself? Show that two equal points count once in a `HashSet`, and print one to see its `toString`.
+Rewrite `Point` as `record Point(int x, int y) { }`. What do you get without writing it yourself? Show that two separate `new Point(1, 2)` records count once in a `HashSet`, and print one to see its `toString`.
 
 Why do records make good `HashMap` keys?
+
+Show it: `put(new Point(0, 0), "origin")` in a `Map<Point, String>`, then look it up with another `new Point(0, 0)`.
 
 ## Q7: `equals` and inheritance
 *Builds on Q3 and Q6.*
@@ -95,16 +109,26 @@ For `new Point(1, 2)` and `new ColorPoint(1, 2, "red")`, print `point.equals(col
 
 Then show a design that avoids the problem: a `record ColoredPoint(Q6.Point point, String color)` that *contains* a point instead of extending it.
 
+Print `equals` both ways for `new Q6.Point(1, 2)` and `new ColoredPoint(new Q6.Point(1, 2), "red")` too: the two results should now agree.
+
 ## Q8: `Comparable`
 Write a record that sorts versions in the right order:
 ```java
 record Version(int major, int minor, int patch) implements Comparable<Version> {
-    static Version parse(String text)                 // "1.10.0" -> Version(1, 10, 0)
+    static Version parse(String text)                 // "1.10.0" -> Version(1, 10, 0); the text is always three numbers
     @Override public int compareTo(Version other)     // major first, then minor, then patch
     @Override public String toString()                // back to "1.10.0"
 }
 ```
 Sort `1.10.0`, `1.2.0`, `1.2.10` and `1.2.9` as `Version`s. Then sort the same values as plain strings: why is that order wrong?
+
+**Test data:**
+```java
+Version.parse("1.10.0")                                          // 1.10.0
+Version.parse("1.2.9").compareTo(Version.parse("1.2.10")) < 0    // true
+```
+
+Expected order as `Version`s: `[1.2.0, 1.2.9, 1.2.10, 1.10.0]`.
 
 ## Q9: `Comparator`
 *Builds on Q8.*
@@ -118,6 +142,20 @@ Build three `Comparator<Person>`s (with `Comparator.comparing`, `thenComparing` 
 3. by last name, and then by age with the oldest first within each last name
 
 What's the difference between `Comparable` and `Comparator`, and when would you use each?
+
+**Test data:**
+```java
+List<Person> people = List.of(
+        new Person("Alice", "Smith", 30),
+        new Person("Bob", "Jones", 45),
+        new Person("Carol", "Smith", 52),
+        new Person("Alice", "Jones", 28));
+```
+
+Expected order:
+1. Alice Jones, Bob Jones, Alice Smith, Carol Smith
+2. Carol Smith (52), Bob Jones (45), Alice Smith (30), Alice Jones (28)
+3. Bob Jones (45), Alice Jones (28), Carol Smith (52), Alice Smith (30)
 
 ## Q10: Putting it together: a book catalogue
 *Builds on Q3, Q8 and Q9.*
@@ -139,3 +177,22 @@ static final class Book implements Comparable<Book> {
 - Print the unique books sorted by author, then title, using a `Comparator`.
 
 Why is `Book` a normal class here rather than a record?
+
+**Test data:**
+```java
+List<Book> scanned = List.of(
+        new Book("978-0134685991", "Effective Java", "Joshua Bloch"),
+        new Book("978-0321349606", "Java Concurrency in Practice", "Brian Goetz"),
+        new Book("978-0134685991", "Effective Java 3rd Ed.", "Joshua Bloch"),    // same ISBN, different title
+        new Book("978-0596009205", "Head First Java", "Kathy Sierra"),
+        new Book("978-0321349606", "Java Concurrency in Practice", "Brian Goetz"));
+scanned.get(0).equals(scanned.get(2))       // true
+scanned.get(0).compareTo(scanned.get(2))    // 0
+```
+
+Expected (copies, then book):
+```
+2 x Brian Goetz - Java Concurrency in Practice [978-0321349606]
+2 x Joshua Bloch - Effective Java [978-0134685991]
+1 x Kathy Sierra - Head First Java [978-0596009205]
+```

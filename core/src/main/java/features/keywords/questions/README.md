@@ -51,9 +51,11 @@ class Temperature {
 ```
 Decide which fields and methods should be `static` (and which should also be `final`), and explain each choice. Then show that `instancesCreated` can't work as an instance field.
 
+Check your version with 37 °C (98.6 °F), 14 °F (−10 °C, so below freezing) and 100 °C (212 °F). For `instancesCreated`, create two objects from a small class with an instance counter that goes up in the constructor, and print the counter of each.
+
 ## Q2: Static methods aren't polymorphic
 *Builds on Q1 and [OOP](../../oop/questions/README.md) Q6.*
-Give `Animal` and `Dog extends Animal` both a `static String kind()` and an instance `String name()`. Call both through an `Animal` variable that holds a `Dog`. What does each print, and why? Can you add `@Override` to the static one?
+Give `Animal` and `Dog extends Animal` both a `static String kind()` (returning `"animal"` and `"dog"`) and an instance `String name()` (returning `"some animal"` and `"Rex"`). Call both through an `Animal` variable that holds a `Dog`. What does each print, and why? Can you add `@Override` to the static one?
 
 ## Q3: The trouble with static mutable state
 *Builds on Q1.*
@@ -80,6 +82,8 @@ static final class Order {
 }
 ```
 
+After the fix, a new `IdGenerator` should always start at 1, and the 4 threads should produce exactly 400,000 distinct ids.
+
 ## Q4: Static nested or inner class?
 A playlist has two nested classes: a song, and an iterator over its songs. Which should be `static`, and why?
 ```java
@@ -92,6 +96,8 @@ static final class Playlist implements Iterable<Playlist.Song> {
     // nested: Song (a title and a length in seconds), and SongIterator implements Iterator<Song>
 }
 ```
+Add `"Intro"` (95 seconds) and `"Outro"` (120 seconds) to a playlist called `"mix"`, and loop over it with a for-each, printing e.g. `Intro 95s`.
+
 Then show the hidden reference an inner class can keep to its outer object. Add an inner (non-static) `InnerSong` whose `toString()` uses the playlist's `name`. Keep one song, drop the playlist (`playlist = null`), and check with a `WeakReference<Playlist>` and `System.gc()` whether the playlist was collected. Do this once for a static `Song` and once for an `InnerSong`.
 
 ## Q5: `final` is not immutable
@@ -107,4 +113,12 @@ final class Basket {
     int[] quantities() { return quantities; }
 }
 ```
-Show what each `final` does and doesn't stop, then make `Basket` truly immutable.
+Give it a `toString()` such as `alice [apple, bread] [3, 1]`, and start from:
+```java
+List<String> items = new ArrayList<>(List.of("apple", "bread"));
+int[] quantities = {3, 1};
+Basket basket = new Basket("alice", items, quantities);
+```
+Then try four changes, and print `basket` afterwards: `items.add("cake")`, `quantities[0] = 99`, `basket.items().add("dessert")` and `basket.quantities()[1] = 50`. Say what each `final` does and doesn't stop.
+
+Finally, write a truly immutable version (`ImmutableBasket`), and make the same four changes. It should still print `alice [apple, bread] [3, 1]` (an exception from one of the changes is fine).

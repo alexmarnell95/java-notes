@@ -3,6 +3,7 @@
 Up to 10 questions, from very easy ("just define it") to medium ("use it to do this"). Later questions may build on earlier answers.
 - Model answers: [`answers/`](answers/), one class per question (`Q1.java`, `Q2.java`, ...). Facts worth memorising are listed under **Remember**.
 - My attempts: [`attempts/`](attempts/), with matching names, written before looking at the answers
+- In the test data, a line with no semicolon is something to print (or work out), and the comment after it is the result to expect.
 
 Several answers need to run Java with particular flags (e.g. a tiny heap). They start a *second* JVM with those flags and print its output, using the helper in `Q4`. That way every answer still runs with a plain "Run".
 
@@ -49,6 +50,12 @@ Print the current heap and non-heap usage (used, committed and max) using `Manag
 static String kb(long bytes)    // e.g. "12,345 KB"
 ```
 
+**Test data:**
+```java
+kb(2_048)         // 2 KB
+kb(12_641_280)    // 12,345 KB
+```
+
 ## Q4: `StackOverflowError` vs `OutOfMemoryError`
 *Builds on Q3.*
 - Cause a `StackOverflowError` with a method that calls itself, counting the depth in a static field:
@@ -91,7 +98,7 @@ Explain (in a comment):
 - minor vs major (full) collections
 - what stop-the-world means
 
-Then show an object becoming unreachable: keep only a `WeakReference` to a new object, call `System.gc()`, and print whether `get()` now returns `null`. Finally, allocate some garbage and print each collector's name, collection count and total time from `ManagementFactory.getGarbageCollectorMXBeans()`.
+Then show an object becoming unreachable: make a `WeakReference` to a `new byte[1024]` held in a variable, and print whether `get()` returns `null` after `System.gc()`. Set the variable to `null`, call `System.gc()` again, and print it once more. Finally, allocate some garbage (200 × `new byte[100_000]`) and print each collector's name, collection count and total time from `ManagementFactory.getGarbageCollectorMXBeans()`.
 
 ## Q7: Choosing a garbage collector
 *Builds on Q6.*
@@ -130,4 +137,4 @@ static List<String> jcmd(String... command)
 ```
 Use it to print the VM version (`VM.version`), the start of the flags (`VM.flags`), the number of threads in a thread dump (`Thread.print`: count the lines starting with `"`) and heap info (`GC.heap_info`).
 
-Then record a short Java Flight Recorder file with `jdk.jfr.Recording`: enable an event such as `jdk.GarbageCollection`, allocate some garbage, dump it to a temp file, and print a few events with `RecordingFile.readAllEvents`. When would you reach for each tool?
+Then record a short Java Flight Recorder file with `jdk.jfr.Recording`: enable `jdk.GarbageCollection` and `jdk.ThreadSleep`, allocate 50 × `new byte[1_000_000]`, call `System.gc()`, sleep for 20 ms, dump it to a temp file, and print each event's name and duration with `RecordingFile.readAllEvents`. When would you reach for each tool?

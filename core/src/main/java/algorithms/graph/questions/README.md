@@ -3,6 +3,7 @@
 Up to 10 questions, from very easy ("just define it") to medium ("use it to do this"). Later questions may build on earlier answers.
 - Model answers: [`answers/`](answers/), one class per question (`Q1.java`, `Q2.java`, ...). Facts worth memorising are listed under **Remember**.
 - My attempts: [`attempts/`](attempts/), with matching names, written before looking at the answers
+- In the test data, a line with no semicolon is something to print (or work out), and the comment after it is the result to expect.
 - Reference implementation: [`examples/`](../examples/)
 
 | # | Topic | Difficulty | Builds on |
@@ -36,6 +37,18 @@ static Graph<String> friendships()
 ```
 Print each person with their friends. Q3–Q4 reuse `friendships()`.
 
+Expected:
+```
+Alice -> [Bob, Carol]
+Bob -> [Alice, Dave]
+Carol -> [Alice, Dave]
+Dave -> [Bob, Carol, Eve]
+Eve -> [Dave]
+Frank -> [Grace]
+Grace -> [Frank]
+Heidi -> []
+```
+
 ## Q3: Breadth-first search and shortest paths
 *Builds on Q2 and [queue](../../queue/notes/README.md).*
 Write:
@@ -44,7 +57,16 @@ static <T> List<T> bfsOrder(Q2.Graph<T> g, T start)                 // the order
 static <T> List<T> shortestPath(Q2.Graph<T> g, T from, T to)         // fewest edges, e.g. [Alice, Bob, Dave, Eve];
                                                                       // an empty list if there's no path
 ```
-For the path, remember each node's parent (`Map<T, T>`) as you visit it, then walk back from `to`. Try Alice to Eve, and Alice to Frank (no path). Why does BFS find the shortest path in an unweighted graph?
+For the path, remember each node's parent (`Map<T, T>`) as you visit it, then walk back from `to`. Why does BFS find the shortest path in an unweighted graph?
+
+**Test data:**
+```java
+Q2.Graph<String> g = Q2.friendships();
+bfsOrder(g, "Alice")                  // [Alice, Bob, Carol, Dave, Eve]
+shortestPath(g, "Alice", "Eve")       // [Alice, Bob, Dave, Eve]
+shortestPath(g, "Alice", "Frank")     // []
+shortestPath(g, "Alice", "Alice")     // [Alice]
+```
 
 ## Q4: Depth-first search and connected components
 *Builds on Q2 and [stack](../../stack/notes/README.md).*
@@ -56,6 +78,8 @@ static <T> List<List<T>> components(Q2.Graph<T> g)                              
 ```
 Print both DFS orders from Alice (they may differ: why?), and the components of `friendships()` (3 groups).
 
+Expected: the recursive order is `[Alice, Bob, Dave, Carol, Eve]`. The iterative one may differ, but must have the same five people. The components are Alice's group of five, `[Frank, Grace]` and `[Heidi]`.
+
 ## Q5: Topological sort and cycle detection
 *Builds on Q3.*
 Write:
@@ -64,7 +88,7 @@ static List<String> buildOrder(Map<String, List<String>> dependencies)
 // key = a task, value = the tasks it needs first; returns a valid order using Kahn's algorithm;
 // throws IllegalStateException("cycle among [...]") if the tasks can't all be ordered
 ```
-For `compile → [download]`, `test → [compile]`, `javadoc → [compile]`, `package → [test, javadoc]`, `publish → [package]` (in a `LinkedHashMap`), the order is `[download, compile, test, javadoc, package, publish]`. Then add a dependency that makes a cycle, and catch the exception.
+For `compile → [download]`, `test → [compile]`, `javadoc → [compile]`, `package → [test, javadoc]`, `publish → [package]` (in a `LinkedHashMap`), the order is `[download, compile, test, javadoc, package, publish]`. Then copy the map, add `download → [publish]` (which makes a cycle), and catch the exception.
 
 ## Q6: A grid as a graph: counting islands
 *Builds on Q4.*
@@ -75,13 +99,15 @@ private static final int[] DC = {0, 0, -1, 1};
 static int countIslands(char[][] grid)              // counts groups of '1's joined up, down, left or right
 private static void sink(char[][] grid, int r, int c)    // DFS: turns this island's cells into '0' so they're not counted again
 ```
-Each cell is a vertex, with edges to its 4 neighbours: no graph object is needed. This grid has 3 islands:
+Each cell is a vertex, with edges to its 4 neighbours: no graph object is needed. This grid has 4 islands (diagonal neighbours don't count as joined):
 ```
 11000
 11001
 00100
 00011
 ```
+
+Turn it into a `char[][]` by calling `toCharArray()` on each line.
 
 ## Q7: Dijkstra's shortest path
 *Builds on Q3 and [heap](../../heap/notes/README.md).*

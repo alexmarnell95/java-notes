@@ -3,6 +3,7 @@
 Up to 10 questions, from very easy ("just define it") to medium ("use it to do this"). Later questions may build on earlier answers.
 - Model answers: [`answers/`](answers/), one class per question (`Q1.java`, `Q2.java`, ...). Facts worth memorising are listed under **Remember**.
 - My attempts: [`attempts/`](attempts/), with matching names, written before looking at the answers
+- In the test data, a line with no semicolon is something to print (or work out), and the comment after it is the result to expect.
 - Reference implementation: [`examples/`](../examples/)
 
 | # | Topic | Difficulty | Builds on |
@@ -28,7 +29,17 @@ static final class LruCache<K, V> extends LinkedHashMap<K, V> {
     @Override protected boolean removeEldestEntry(Map.Entry<K, V> eldest)    // true when size() > capacity
 }
 ```
-Replay Q1's sequence (a `get` for each access, and a `put` for a missing key), printing the cache after each step.
+Replay Q1's sequence (`A B C A D B`, capacity 3) on a `LruCache<String, Integer>`: a `get` for each access, and a `put` with any value if the key is missing. Print the keys after each step.
+
+Expected (least recent first):
+```
+A miss -> [A]
+B miss -> [A, B]
+C miss -> [A, B, C]
+A hit  -> [B, C, A]
+D miss -> [C, A, D]      (evicted B)
+B miss -> [A, D, B]      (evicted C)
+```
 
 ## Q3: Building it: a hash map plus a doubly linked list
 *Builds on Q1, [hash map](../../hashmap/notes/README.md) and [linked list Q6](../../linkedlist/questions/README.md).*
@@ -48,11 +59,25 @@ static final class LruCache<K, V> {
                                   // if over capacity, evicts from the back. Returns the EVICTED value, or null.
     int size()
     Node<K, V> leastRecent()      // the node that would be evicted next (null if empty)
-    public String toString()      // e.g. "[A=1, C=3, B=2] (most recent first)"
+    public String toString()      // just the keys, e.g. "[A C B] (most recent first)"
     // private helpers: moveToFront(node), addFront(node), unlink(node)
 }
 ```
-Replay Q1's sequence. Why do you need *both* structures?
+Replay Q1's sequence (`A B C A D B`, capacity 3). At the end, it should print `[B D A] (most recent first)`. Why do you need *both* structures?
+
+**Test data:**
+```java
+LruCache<String, Integer> cache = new LruCache<>(2);
+cache.put("A", 1)          // null: nothing evicted
+cache.put("B", 2)          // null
+cache.get("A")             // 1: now A is the most recent
+cache.put("C", 3)          // 2: evicts B, and returns its value
+cache.get("B")             // null
+cache.put("A", 10)         // null: replaces A's value, evicts nothing
+cache                      // [A C] (most recent first)
+cache.size()               // 2
+cache.leastRecent().key    // C
+```
 
 ## Q4: Hit and miss stats and an eviction listener
 *Builds on Q3.*
@@ -67,8 +92,8 @@ static final class InstrumentedCache<K, V> {
     long misses()
 }
 ```
-- With capacity 2 and a listener that prints, put `a`, `b`, `c` and see `a` evicted.
-- Then simulate 10,000 requests on a cache of 100, with keys from 0 to 999 where small keys are much more popular (e.g. `(int) Math.min(999, Math.abs(random.nextGaussian()) * 60)` with `new Random(42)`). On a miss, `put` the value ("load it from the database"). Print the hits, misses, hit rate and number of evictions.
+- With capacity 2 and a listener that prints, put `"a"` → `"1"`, `"b"` → `"2"` and `"c"` → `"3"`, and see `a=1` evicted.
+- Then simulate 10,000 requests on a cache of 100, with keys from 0 to 999 where small keys are much more popular (e.g. `(int) Math.min(999, Math.abs(random.nextGaussian()) * 60)` with `new Random(42)`). On a miss, `put` the value ("load it from the database"). Print the hits, misses, hit rate and number of evictions. With exactly that key formula and seed, you should get 8,143 hits, 1,857 misses, a hit rate of 81.4% and 1,757 evictions.
 
 ## Q5: Making it thread-safe
 *Builds on Q3 and [concurrency](../../../features/concurrency/notes/README.md).*

@@ -3,6 +3,7 @@
 Up to 10 questions, from very easy ("just define it") to medium ("use it to do this"). Later questions may build on earlier answers.
 - Model answers: [`answers/`](answers/), one class per question (`Q1.java`, `Q2.java`, ...). Facts worth memorising are listed under **Remember**.
 - My attempts: [`attempts/`](attempts/), with matching names, written before looking at the answers
+- In the test data, a line with no semicolon is something to print (or work out), and the comment after it is the result to expect.
 
 The later questions build small versions of what frameworks like Spring, Hibernate Validator and Jackson do. That makes it much easier to see what's going on when you use those frameworks.
 
@@ -56,9 +57,9 @@ What's the difference between `getMethods()` and `getDeclaredMethods()`? Print t
 ## Q3: Creating objects and calling methods
 *Builds on Q2.*
 Using only reflection, starting from the class name as a `String` (`Class.forName("features.reflection.questions.answers.Q2$Person")`: note the `$` for a nested class):
-- create a `Person` with its two-argument constructor
-- call `greet("Bob")` on it
-- call the `static` method `species()` (pass `null` as the object)
+- create a `Person` (`"Alice"`, 30) with its two-argument constructor
+- call `greet("Bob")` on it: `Hi Bob, I'm Alice`
+- call the `static` method `species()` (pass `null` as the object): `human`
 
 Then add:
 ```java
@@ -77,7 +78,7 @@ static final class Secret {
     String code()
 }
 ```
-Use `getDeclaredField("code")` and `setAccessible(true)` to read the private field and change it, then print `code()` to show the change. Then try `setAccessible(true)` on `String`'s private `value` field and catch the exception. Why does that fail? Why is breaking encapsulation like this risky?
+Use `getDeclaredField("code")` and `setAccessible(true)` to read the private field (`original`) and change it to `"changed"`, then print `code()` to show the change. Then try `setAccessible(true)` on `String`'s private `value` field and catch the exception. Why does that fail? Why is breaking encapsulation like this risky?
 
 ## Q5: Built-in annotations, retention and target
 Explain (in a comment) what `@Override`, `@Deprecated`, `@SuppressWarnings`, `@FunctionalInterface` and `@SafeVarargs` do. What do `@Retention` (`SOURCE`, `CLASS`, `RUNTIME`) and `@Target` control?
@@ -95,11 +96,20 @@ Create an annotation for methods, visible at runtime:
     String description() default "";
 }
 ```
-Write `public static class Tools` with three annotated methods that return a `String` (`hello`, `time` and `dice`, one without a description) and one method that isn't annotated. Then write:
+Write `public static class Tools` with four methods that return a `String`:
+
+| Command | Description | Returns |
+|---|---|---|
+| `hello` | `say hello` | `"Hello!"` |
+| `time` | `show the time` | the current time, e.g. `LocalTime.now().toString()` |
+| `dice` | (none) | `"rolled "` and a random number from 1 to 6 |
+| not annotated: a method called `helper` | | `"never listed"` | Then write:
 ```java
 static Map<String, Method> scan(Class<?> type)    // command name -> method, for every @Command method, sorted by name
 ```
 In `main`: print a help list (name and description), then run the commands `"hello"`, `"dice"` and `"nope"` by name, printing each result or "no such command".
+
+The help list should show `dice`, `hello` and `time`, in that order, and not `helper`.
 
 ## Q7: A mini validation framework
 *Builds on Q4 and Q6.*
@@ -116,9 +126,15 @@ Then write:
 ```java
 static List<String> validate(Object target) throws IllegalAccessException
 // checks every annotated field of target's class; returns messages such as
-// "username must not be blank", "username must be at most 10 characters", "age must be >= 18 but was 16"
+// "email must not be blank", "username must be at most 10 characters but was 21", "age must be >= 18 but was 16"
 ```
-Validate a good sign-up (no errors) and a bad one (several errors).
+A `null` counts as blank.
+
+**Test data:**
+```java
+validate(new SignUp("alice", 30, "alice@example.com"))         // []
+validate(new SignUp("averyveryverylongname", 16, " ")).size()  // 3: one for each field
+```
 
 ## Q8: A mini dependency-injection container
 *Builds on Q3 and Q6.*
@@ -137,14 +153,16 @@ static final class Container {
 ```
 - `get` finds the `@Inject` constructor, gets each parameter from the container first (recursively), then calls it
 - it reuses instances, so each class is created once (a singleton). Calling `get(OrderService.class)` twice gives the same object.
-- it detects circular dependencies: for `ChickenA(EggB b)` and `EggB(ChickenA a)`, throw an `IllegalStateException` such as `circular dependency: ChickenA -> EggB -> ChickenA`
+- it detects circular dependencies: for `ChickenA(EggB b)` and `EggB(ChickenA a)`, throw an `IllegalStateException` whose message shows the circle, e.g. `circular dependency: [ChickenA, EggB] -> ChickenA`
+
+`get(OrderService.class)` should print `creating Database`, `creating OrderRepository`, `creating Notifier` and `creating OrderService`, in that order. Getting `OrderRepository.class` afterwards prints nothing, and returns the same object the service has.
 
 ## Q9: Dynamic proxies
 *Builds on Q3.*
 Given:
 ```java
 interface PaymentService {
-    String pay(String account, long amount);       // "paid 500 from ACC-1"; IllegalArgumentException if amount <= 0
+    String pay(String account, long amount);       // "paid 500 from ACC-1"; IllegalArgumentException("amount must be positive") if amount <= 0
     void refund(String account, long amount);
 }
 static final class RealPaymentService implements PaymentService { ... }
@@ -155,7 +173,17 @@ static <T> T withLogging(T target, Class<T> iface)
 // a java.lang.reflect.Proxy that prints "-> method[args]" before each call, and
 // "<- method returned X in N us" or "<- method threw E" after it; exceptions still reach the caller
 ```
-Wrap a `RealPaymentService`, call `pay`, `refund` and a failing `pay` (amount -1), and print the proxy's class name. How do frameworks use this (e.g. Spring's `@Transactional`)? What's the limitation of JDK proxies?
+Wrap a `RealPaymentService`, call `pay("ACC-1", 500)`, `refund("ACC-1", 100)` and a failing `pay("ACC-1", -1)`, and print the proxy's class name. How do frameworks use this (e.g. Spring's `@Transactional`)? What's the limitation of JDK proxies?
+
+Expected (the times will vary):
+```
+-> pay[ACC-1, 500]
+<- pay returned paid 500 from ACC-1 in 120 us
+-> refund[ACC-1, 100]
+<- refund returned null in 15 us
+-> pay[ACC-1, -1]
+<- pay threw java.lang.IllegalArgumentException: amount must be positive
+```
 
 ## Q10: Putting it together: records to JSON
 *Builds on Q2 and Q6.*
@@ -164,7 +192,7 @@ Write:
 static String toJson(Object value) throws ReflectiveOperationException
 ```
 which turns any record into JSON using `getRecordComponents()` and each component's accessor. It should handle:
-- strings (in quotes), numbers, booleans and `null`
+- strings (in quotes, with any `"` inside written as `\"`), numbers, booleans and `null`
 - nested records and `List`s
 - a custom runtime annotation on record components, `@JsonName("...")`, that renames a component in the output
 
@@ -174,4 +202,14 @@ record Address(String street, String city) { }
 record Customer(@JsonName("customer_id") long id, String name, boolean active, Address address,
                 List<String> tags, String nickname) { }
 ```
-(with `nickname` set to `null`), and with a `List<Address>`.
+The output has no spaces between items:
+
+**Test data:**
+```java
+Customer customer = new Customer(42, "Alice \"Al\" Smith", true,
+        new Address("1 High St", "London"), List.of("vip", "early"), null);
+toJson(customer)
+// {"customer_id":42,"name":"Alice \"Al\" Smith","active":true,"address":{"street":"1 High St","city":"London"},"tags":["vip","early"],"nickname":null}
+toJson(List.of(new Address("a", "b"), new Address("c", "d")))
+// [{"street":"a","city":"b"},{"street":"c","city":"d"}]
+```

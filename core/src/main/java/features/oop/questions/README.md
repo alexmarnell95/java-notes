@@ -3,6 +3,7 @@
 Up to 10 questions, from very easy ("just define it") to medium ("use it to do this"). Later questions may build on earlier answers.
 - Model answers: [`answers/`](answers/), one class per question (`Q1.java`, `Q2.java`, ...). Facts worth memorising are listed under **Remember**.
 - My attempts: [`attempts/`](attempts/), with matching names, written before looking at the answers
+- In the test data, a line with no semicolon is something to print (or work out), and the comment after it is the result to expect.
 
 Put the classes each answer needs inside that question's file as nested `static` classes. A later question can then reuse them, e.g. `Q4` uses `Q2.BankAccount`. Store money as a `long` number of pence.
 
@@ -35,7 +36,7 @@ abstract static class Animal {
 static final class Dog extends Animal { ... }
 static final class Cat extends Animal { ... }
 ```
-In `main`, put a `Dog` and a `Cat` in a `List<Animal>` and print `name() + " says " + speak()` for each.
+In `main`, put `new Dog("Rex")` and `new Cat("Tom")` in a `List<Animal>` and print `name() + " says " + speak()` for each: `Rex says Woof`, then `Tom says Meow`.
 
 ## Q2: Encapsulation
 Write a bank account whose balance can only change through its methods:
@@ -53,6 +54,18 @@ static class BankAccount {                    // not final: Q4 extends it
 ```
 The same "must be positive" check is needed twice: put it in a `private static void requirePositive(long amount)` helper. In `main`, show a successful deposit and withdrawal, and an over-withdrawal being rejected (catch and print the exception).
 
+**Test data:**
+```java
+BankAccount account = new BankAccount("Alice");
+account.deposit(10_000);
+account.withdraw(2_500);
+account.getBalance()              // 7500
+account.withdraw(1_000_000);      // throws IllegalStateException
+account.deposit(0);               // throws IllegalArgumentException
+account.getBalance()              // 7500: unchanged by the rejected calls
+new BankAccount(" ");             // throws IllegalArgumentException
+```
+
 ## Q3: Protecting a list field
 Write:
 ```java
@@ -66,6 +79,17 @@ static final class Team {
 }
 ```
 Make sure code outside the class can't add or remove members any other way. In `main`, show that `team.getMembers().add("x")` fails (or at least doesn't change the team), and that a duplicate member is rejected.
+
+**Test data:**
+```java
+Team team = new Team("Platform");
+team.addMember("Alice");
+team.addMember("Bob");
+team.addMember("Bob");             // throws IllegalArgumentException
+team.addMember(" ");               // throws IllegalArgumentException
+team.getMembers().add("x");        // throws an exception, or changes only a copy
+team.getMembers()                  // [Alice, Bob]
+```
 
 ## Q4: Inheritance
 *Builds on Q2.*
@@ -82,7 +106,18 @@ static final class SavingsAccount extends Q2.BankAccount {
 ```
 Reuse `BankAccount`'s code rather than copying it (`super(...)`, `super.withdraw(...)`, `deposit(...)`). Don't change `BankAccount`'s `private` balance to make this easier.
 
-In `main`: create `new SavingsAccount("Bob", 0.05, 1_000)`, deposit 10,000, apply interest, print the balance, then show a withdrawal below the minimum being rejected.
+In `main`: create `new SavingsAccount("Bob", 0.05, 1_000)`, then:
+
+**Test data:**
+```java
+SavingsAccount savings = new SavingsAccount("Bob", 0.05, 1_000);
+savings.deposit(10_000);
+savings.applyInterest();
+savings.getBalance()         // 10500
+savings.withdraw(10_000);    // throws IllegalStateException: it would leave 500, below the minimum of 1000
+savings.withdraw(500);
+savings.getBalance()         // 10000
+```
 
 ## Q5: Abstraction
 Write:
@@ -100,6 +135,14 @@ static final class Rectangle extends Shape { Rectangle(double width, double heig
 ```
 Print `describe()` for `new Circle(1)` and `new Rectangle(2, 3)`, both stored in `Shape` variables. What can't you do with an abstract class that you can do with a normal one?
 
+**Test data:**
+```java
+Shape circle = new Circle(1);
+Shape rectangle = new Rectangle(2, 3);
+circle.describe()       // Circle: area 3.14, perimeter 6.28
+rectangle.describe()    // Rectangle: area 6.00, perimeter 10.00
+```
+
 ## Q6: Polymorphism
 *Builds on Q5.*
 Using your shapes from Q5, write:
@@ -115,6 +158,13 @@ static final class Triangle extends Q5.Shape {     // equilateral
 ```
 Show that both methods work with triangles **without any changes to them**.
 
+**Test data:**
+```java
+List<Q5.Shape> shapes = List.of(new Q5.Circle(1), new Q5.Rectangle(2, 3), new Triangle(4));
+String.format("%.2f", totalArea(shapes))    // 16.07
+largest(shapes).name()                      // Triangle
+```
+
 ## Q7: Overloading vs overriding
 *Builds on Q5.*
 In one sentence each (as a comment), explain the difference between overloading and overriding a method.
@@ -124,7 +174,7 @@ Then write two overloaded methods:
 static String print(Q5.Shape shape)      // "print(Shape) -> " + shape.describe()
 static String print(Q5.Circle circle)    // "print(Circle) -> " + circle.describe()
 ```
-Call `print` with a `Circle` stored in a `Q5.Circle` variable, and again with a `Circle` stored in a `Q5.Shape` variable. Also call `area()` through the `Shape` variable. For each call, which method runs, and does Java decide that when it compiles or when it runs?
+Create one `new Q5.Circle(1)`. Call `print` with it stored in a `Q5.Circle` variable, and again with it stored in a `Q5.Shape` variable. Also call `area()` through the `Shape` variable. For each call, which method runs, and does Java decide that when it compiles or when it runs?
 
 ## Q8: Interfaces
 Write:
@@ -132,7 +182,7 @@ Write:
 interface Payable {
     long amountDue();                         // in pence
     String payee();
-    default String summary()                  // one line, e.g. "Office Supplies Ltd            GBP     123.45"
+    default String summary()                  // one line, e.g. "Office Supplies Ltd (invoice)  GBP     123.45"
 }
 ```
 Hint for `summary()`: `String.format("%-30s GBP %,10.2f", payee(), amountDue() / 100.0)`.
@@ -140,10 +190,10 @@ Hint for `summary()`: `String.format("%-30s GBP %,10.2f", payee(), amountDue() /
 Implement it with two classes that are otherwise unrelated:
 ```java
 static final class Invoice implements Payable {
-    Invoice(String supplier, long amount)
+    Invoice(String supplier, long amount)     // payee() is e.g. "Office Supplies Ltd (invoice)"
 }
 static final class Contractor implements Payable {
-    Contractor(String name, long dayRate)
+    Contractor(String name, long dayRate)     // payee() is e.g. "Dave (contractor)"
     public void logDays(int days)             // adds to the days worked
 }
 ```
@@ -152,6 +202,21 @@ Then write:
 static long totalDue(List<Payable> payables)
 ```
 Print each `summary()` and the total. Then explain when you'd choose an interface and when an abstract class.
+
+**Test data:**
+```java
+Contractor dave = new Contractor("Dave", 50_000);    // £500 a day
+dave.logDays(3);
+List<Payable> payables = List.of(new Invoice("Office Supplies Ltd", 12_345), dave);
+totalDue(payables)     // 162345
+```
+
+Expected output, with the total formatted the same way:
+```
+Office Supplies Ltd (invoice)  GBP     123.45
+Dave (contractor)              GBP   1,500.00
+Total: GBP 1,623.45
+```
 
 ## Q9: Composition over inheritance
 Model a car that *has* an engine, which can be replaced after the car is built (a conversion):
@@ -170,7 +235,7 @@ static final class Car {
     public void replaceEngine(Engine newEngine)
 }
 ```
-Start a car, replace its engine, and start it again. Explain why `Car` *has an* `Engine` here, instead of `PetrolCar` and `ElectricCar` extending `Car`.
+Start `new Car("Mini", new PetrolEngine())`, replace its engine with a `new ElectricEngine()`, and start it again. Explain why `Car` *has an* `Engine` here, instead of `PetrolCar` and `ElectricCar` extending `Car`.
 
 ## Q10: Putting it together: payroll
 *Builds on Q3, Q8 and Q9.*
@@ -205,3 +270,11 @@ In `main`, run a month's payroll for:
 - an invoice from "Office Supplies Ltd" for £123.45
 
 Print the payslips and the total (expected: £8,623.45). Then list where each of the four principles, and composition, appears in your design.
+
+Expected payslips:
+```
+Alice (E001)                   GBP   4,000.00
+Carol (E002)                   GBP   3,500.00
+Dave (contractor)              GBP   1,000.00
+Office Supplies Ltd (invoice)  GBP     123.45
+```

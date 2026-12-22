@@ -3,6 +3,7 @@
 Up to 10 questions, from very easy ("just define it") to medium ("use it to do this"). Later questions may build on earlier answers.
 - Model answers: [`answers/`](answers/), one class per question (`Q1.java`, `Q2.java`, ...). Facts worth memorising are listed under **Remember**.
 - My attempts: [`attempts/`](attempts/), with matching names, written before looking at the answers
+- In the test data, a line with no semicolon is something to print (or work out), and the comment after it is the result to expect.
 
 | # | Topic | Difficulty | Builds on |
 |---|---|---|---|
@@ -28,12 +29,21 @@ static void checked() throws java.io.IOException    // throws a checked exceptio
 static void unchecked()                             // throws an unchecked one: nothing forces callers to handle it
 ```
 
+Have `checked()` throw `new IOException("disk unavailable")` and `unchecked()` throw `new IllegalArgumentException("bad input")`. In `main`, call each one, catch its exception and print the message.
+
 ## Q2: try / catch / finally
 Write:
 ```java
 static int parseOrDefault(String text, int defaultValue)
 ```
-It returns the parsed `int`, or `defaultValue` if the text isn't a valid number (catch `NumberFormatException`). Add a `finally` block that prints a message, and show it runs both when parsing succeeds (`"42"`) and when it fails (`"abc"`).
+It returns the parsed `int`, or `defaultValue` if the text isn't a valid number (catch `NumberFormatException`). Add a `finally` block that prints `finally ran for "<text>"`, and show it runs both when parsing succeeds (`"42"`) and when it fails (`"abc"`).
+
+**Test data:**
+```java
+parseOrDefault("42", 0)     // 42
+parseOrDefault("abc", 0)    // 0
+parseOrDefault("", -1)      // -1
+```
 
 ## Q3: Catching several exception types
 Write a method that returns a message describing the element at an index, parsed as an `int`:
@@ -45,7 +55,19 @@ Handle these with a separate `catch` for each, returning a different message:
 - a value that isn't a number (`NumberFormatException`): `"not a number: abc"`
 - a `null` array (`NullPointerException`): `"no array given"`
 
-Then write `static String multiCatch(String[] values, int index)`, which handles the out-of-range and `null` cases in a single `catch` block. Why must a `catch (Exception e)` come after the more specific ones?
+Then write `static String multiCatch(String[] values, int index)`, which handles the out-of-range and `null` cases in a single `catch` block, returning `"nothing to read (<simple name of the exception's class>)"`. For a value that isn't a number, it returns `"not a number"`. Why must a `catch (Exception e)` come after the more specific ones?
+
+**Test data:**
+```java
+String[] values = {"42", "abc"};
+separateCatches(values, 0)    // value 42
+separateCatches(values, 5)    // no element at index 5
+separateCatches(values, 1)    // not a number: abc
+separateCatches(null, 0)      // no array given
+multiCatch(values, 0)         // value 42
+multiCatch(values, 5)         // nothing to read (ArrayIndexOutOfBoundsException)
+multiCatch(null, 0)           // nothing to read (NullPointerException)
+```
 
 ## Q4: try-with-resources
 Write a resource that prints when it's opened and closed:
@@ -55,7 +77,7 @@ static final class Resource implements AutoCloseable {
     @Override public void close()       // prints "close A"
 }
 ```
-Open two (`A` and `B`) in one `try`-with-resources statement, then answer by running it:
+Open two (`A` and `B`) in one `try`-with-resources statement. Run it twice: once with a body that just prints `"using A and B"`, and once with a body that prints that and then does `throw new IllegalStateException("boom")` (catch it and print its message). Then answer:
 - In what order are they closed?
 - Are they still closed if the body throws an exception?
 
@@ -69,10 +91,10 @@ static final class InsufficientFundsException extends Exception {
 }
 static final class Account {
     private long balance = 5_000;                                // in pence
-    void withdraw(long amount) throws InsufficientFundsException
+    void withdraw(long amount) throws InsufficientFundsException    // if amount > balance
 }
 ```
-In `main`, catch it and print a helpful message using `shortfall()`. When should a custom exception be checked, and when unchecked?
+In `main`, call `withdraw(8_000)` on a new `Account`. Catch the exception, print its message, then print `You need another 3000p` using `shortfall()`. When should a custom exception be checked, and when unchecked?
 
 ## Q6: Wrapping exceptions (chaining)
 *Builds on Q5.*
@@ -87,7 +109,14 @@ static final class UserRepository {
     User load(String id)                // parses the age; on failure throws DataAccessException
 }
 ```
-If parsing fails, throw your `DataAccessException` **keeping the original `NumberFormatException` as its cause**. Load `"alice"` and `"bob"`, print the stack trace for `"bob"`, and point out the "Caused by" line.
+If parsing fails, throw your `DataAccessException` with a message such as `could not load user bob`, **keeping the original `NumberFormatException` as its cause**. Load `"alice"` and `"bob"`, print the stack trace for `"bob"`, and point out the "Caused by" line.
+
+**Test data:**
+```java
+UserRepository repository = new UserRepository();
+repository.load("alice")    // User[id=alice, age=30]
+repository.load("bob")      // throws DataAccessException
+```
 
 ## Q7: Suppressed exceptions
 *Builds on Q4.*
@@ -103,9 +132,9 @@ Use it in a `try`-with-resources whose body also throws (e.g. `new RuntimeExcept
 *Builds on Q2.*
 Write:
 ```java
-static int swallowsException()      // the try block throws; the finally block does `return 42`
+static int swallowsException()      // the try block does `throw new IllegalStateException("lost")`; the finally block does `return 42`
 ```
-What does the caller get? Explain why you should never `return` (or `throw`) from a `finally` block.
+Call it from `main` and print the result. What does the caller get? Explain why you should never `return` (or `throw`) from a `finally` block.
 
 ## Q9: Fixing bad exception handling
 *Builds on Q1–Q6.*
@@ -124,7 +153,13 @@ Then rewrite it as:
 ```java
 static int readPort(Properties config)
 ```
-It should throw an `IllegalStateException` with a clear message if `port` is missing, or if it isn't a number (keeping the cause). Show it with a good config (`"8080"`) and a bad one (`"eighty"`).
+It should throw an `IllegalStateException` with a clear message if `port` is missing, or if it isn't a number (keeping the cause). Test it with three `Properties` objects (set the value with `setProperty("port", ...)`):
+
+| `port` | Result |
+|---|---|
+| `"8080"` | returns `8080` |
+| `"eighty"` | throws `property 'port' must be a number, was 'eighty'` |
+| not set | throws `missing required property 'port'` |
 
 ## Q10: Putting it together: parsing records
 *Builds on Q5 and Q6.*
@@ -149,4 +184,14 @@ static List<Person> parseAllOrFail(List<String> lines) throws ParseException
 // 2. collect errors: parse every good line, and return the people and the errors separately
 record ParseResult(List<Person> people, List<ParseException> errors) { }
 static ParseResult parseAllCollectingErrors(List<String> lines)
+```
+
+**Test data:**
+```java
+List<String> lines = List.of("Alice,30", "Bob", "Carol,abc", "Dave,41");
+parseLine(1, "Alice,30")                            // Person[name=Alice, age=30]
+parseAllOrFail(lines);                              // throws ParseException: "line 2: expected name,age in 'Bob'"
+parseAllCollectingErrors(lines).people()            // [Person[name=Alice, age=30], Person[name=Dave, age=41]]
+parseAllCollectingErrors(lines).errors().size()     // 2
+parseAllCollectingErrors(lines).errors().get(1).getMessage()    // line 3: age is not a number in 'Carol,abc'
 ```

@@ -22,7 +22,7 @@ Do [threading](../../threading/questions/README.md) first. These questions repla
 ---
 
 ## Q1: `ExecutorService`
-Run 5 tasks on `Executors.newFixedThreadPool(2)`. Each task prints its number and the name of the thread running it. Shut the pool down properly: `shutdown()`, then `awaitTermination(...)`.
+Run 5 tasks on `Executors.newFixedThreadPool(2)`. Each task prints its number (1 to 5) and the name of the thread running it, e.g. `task 1 on pool-1-thread-1`. Shut the pool down properly: `shutdown()`, then `awaitTermination(...)`.
 
 Why use an executor instead of creating a `Thread` for each task? What's the difference between `shutdown()` and `shutdownNow()`?
 
@@ -45,7 +45,7 @@ How is a `Callable` different from a `Runnable`?
   static final AtomicInteger MAX = new AtomicInteger(Integer.MIN_VALUE);
   static void recordValue(int value)    // sets MAX to value if value is bigger; safe from many threads
   ```
-  Call it from 4 threads with random values, and check the result against the largest value you passed.
+  Call it from 4 threads, numbered `t` = 0 to 3. Each one calls `recordValue((i * 31 + t) % 99_991)` for `i` = 0 to 49,999. `MAX` should end up as 99,990.
 
 When would you choose `LongAdder` instead?
 
@@ -72,7 +72,7 @@ Call it with a new `ConcurrentHashMap` both ways. The correct answer is `a=24000
       // or the balance is too low; always unlock in finally
   }
   ```
-  Run transfers in both directions from two threads at once, and show the total money is unchanged.
+  Start with `a` holding 100 and `b` holding 50. Transferring 30 from `a` to `b` returns `true` (now 70 and 80); transferring 500 returns `false`, and changes nothing. Then run 1,000 transfers of 1 in each direction from two threads at once, and show the total is still 150 (some transfers may return `false`).
 - Then build a cache that many threads read and few write:
   ```java
   static final class ReadMostlyCache {      // a HashMap guarded by a ReentrantReadWriteLock
@@ -81,42 +81,48 @@ Call it with a new `ConcurrentHashMap` both ways. The correct answer is `a=24000
   }
   ```
 
+Put `"greeting"` → `"hello"` in the cache and read it back. A key that isn't there gives `null`.
+
 What does `ReentrantLock` offer that `synchronized` doesn't?
 
 ## Q6: `BlockingQueue`: producer and consumer
 *Builds on Q1.*
 Rewrite threading Q7's mailbox with an `ArrayBlockingQueue<String>` of capacity 2:
-- two producers, each putting 3 messages (e.g. `"p1-1"`)
+- two producers, each putting 3 messages: `"P1-1"` to `"P1-3"`, and `"P2-1"` to `"P2-3"`
 - one consumer that takes and prints messages until it receives a "poison pill": `private static final String POISON_PILL = "__STOP__";`
 - `main` waits for both producers to finish, then puts the poison pill
 
 What's the difference between `put`/`take` and `offer`/`poll`?
 
+The consumer should print all 6 messages. The two producers' messages may be mixed together, but each producer's own messages stay in order.
+
 ## Q7: `CountDownLatch` and `Semaphore`
 *Builds on Q1.*
-- Use a `CountDownLatch(3)` so the main thread waits until 3 services (`"database"`, `"cache"`, `"web"`) have "started". Each service starts on its own thread, sleeps a little, prints that it's up and counts down. `main` then prints "all services up".
+- Use a `CountDownLatch(3)` so the main thread waits until 3 services (`"database"`, `"cache"`, `"web"`) have "started". Each service starts on its own thread, sleeps 50 ms, prints that it's up and counts down. `main` then prints "all services up".
 - Use a `Semaphore(2)` so that at most 2 of 6 tasks use a "connection" (a 100 ms sleep) at the same time. Track the number of tasks using it at once with an `AtomicInteger`, and print it as each task starts: it should never exceed 2.
 
 ## Q8: `CompletableFuture`
 *Builds on Q2.*
 Simulate fetching a product price and an exchange rate in parallel:
 ```java
-static CompletableFuture<Double> fetchPrice(String product)    // after 100 ms: 19.99, or fails if product is "unknown"
+static CompletableFuture<Double> fetchPrice(String product)    // after 100 ms: 19.99, or fails with IllegalArgumentException("no such product: unknown") if product is "unknown"
 static CompletableFuture<Double> fetchRate(String currency)    // after 150 ms: 1.17 for "EUR", otherwise 1.0
 static void sleep(long ms)                                      // Thread.sleep without the checked exception
 ```
-- combine a price and a rate with `thenCombine` (price × rate)
-- format the result with `thenApply`, e.g. `"EUR 23.39"`
-- recover from a failure (`fetchPrice("unknown")`) with `exceptionally`
-- start several price fetches and wait for all of them with `allOf`
+- combine `fetchPrice("book")` and `fetchRate("EUR")` with `thenCombine` (price × rate)
+- format the result with `thenApply`: `"EUR 23.39"`. Time it: about 150 ms, not 250, because both run at once.
+- recover from a failure (`fetchPrice("unknown")`) with `exceptionally`, giving `"fallback: no such product: unknown"` (hint: `getCause()`)
+- start `fetchRate` for `"EUR"`, `"USD"` and `"GBP"`, wait for all of them with `allOf`, and print the results as a list: `[1.17, 1.0, 1.0]`
 
 ## Q9: `ScheduledExecutorService`
 *Builds on Q1.*
 Using `Executors.newScheduledThreadPool(1)`:
-- run a task once after a 50 ms delay (`schedule`)
-- run a "heartbeat" task every 100 ms (`scheduleAtFixedRate`), then stop it after about half a second by cancelling its `ScheduledFuture`
+- run a task that prints `"one-off task"` once, after a 50 ms delay (`schedule`)
+- run a task that prints `"heartbeat 1"`, `"heartbeat 2"` and so on, every 100 ms with no initial delay (`scheduleAtFixedRate`), then stop it after about half a second by cancelling its `ScheduledFuture`
 
 Shut the scheduler down at the end. What's the difference between `scheduleAtFixedRate` and `scheduleWithFixedDelay`?
+
+You should see 5 or 6 heartbeats.
 
 ## Q10: Putting it together: a rate-limited fetcher
 *Builds on Q4, Q7 and Q8.*
@@ -131,3 +137,5 @@ static String fetch(String url) throws InterruptedException
 - Give each fetch a 500 ms time limit (`orTimeout`).
 - Store successes in a `ConcurrentHashMap<String, String>` and failures (URL → reason) in another, using `handle`.
 - Wait for all of them with `allOf`, then print how many pages were fetched, the maximum concurrency, and each failure.
+
+Expected: 8 pages fetched, a maximum concurrency of 3, and two failures: `broken` (`HTTP 500 from https://example.com/broken`) and `slow` (a `TimeoutException`).

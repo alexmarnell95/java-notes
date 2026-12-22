@@ -30,11 +30,13 @@ In `main`, show the bridge: write `"héllo"` to a `ByteArrayOutputStream` throug
 
 ## Q2: Reading and writing whole files
 In a temp directory:
-- write a `String` to a file with `Files.writeString`, then read it back with `Files.readString`
-- write a `List<String>` as lines with `Files.write`, then read them back with `Files.readAllLines`
-- append one more line (`StandardOpenOption.APPEND`), and read the lines again
+- write `"Hello, file!"` to `note.txt` with `Files.writeString`, then read it back with `Files.readString`
+- write `List.of("one", "two", "three")` as lines to `list.txt` with `Files.write`, then read them back with `Files.readAllLines`
+- append the line `"four"` to `list.txt` (`StandardOpenOption.APPEND`), and read the lines again
 
 Which methods would you **not** use for a 2 GB file, and why?
+
+The last read gives `[one, two, three, four]`.
 
 ## Q3: `BufferedReader` and `BufferedWriter`
 *Builds on Q2.*
@@ -44,9 +46,17 @@ Why does buffering matter? What happens if you forget to close a writer?
 
 ## Q4: `Files.lines`
 *Builds on Q2.*
-Write a small log file, with lines such as `"INFO started"`, `"ERROR disk full"`, `"WARN slow"` and `"ERROR timeout"` (include one repeated error). Then, in a `try`-with-resources around `Files.lines`:
-- count the lines containing `ERROR`
-- print the distinct error messages (the text after `"ERROR "`), sorted
+Write this log file:
+```
+10:00 INFO  started
+10:01 ERROR disk full
+10:02 WARN  slow request
+10:03 ERROR disk full
+10:04 ERROR timeout
+```
+Then, in a `try`-with-resources around `Files.lines`:
+- count the lines containing `ERROR` (3)
+- print the distinct error messages (the text after `"ERROR "`), sorted: `[disk full, timeout]`
 
 Why must the stream from `Files.lines` be closed, unlike `list.stream()`?
 
@@ -56,14 +66,23 @@ Use these `Path` operations and print each result:
 - `normalize()` on `projects/app/../lib/./x.jar`
 - `relativize` from `projects/app` to that config path, and `toAbsolutePath()` on `projects/app`
 
-Then, in a temp directory, use `Files` to create nested directories (`createDirectories`), and to copy, move and delete a file. What happens if you `copy` onto an existing file? (Catch the exception, then do it again with `StandardCopyOption.REPLACE_EXISTING`.)
+Then, in a temp directory, use `Files` to create nested directories (`createDirectories`), and to copy, move and delete a file: create `a/b/data.txt` containing `"v1"`, copy it to `a/b/copy.txt`, move the copy to `moved.txt` in the temp directory, then delete everything. What happens if you `copy` `data.txt` onto the existing `copy.txt`? (Catch the exception, then do it again with `StandardCopyOption.REPLACE_EXISTING`.)
 
 ## Q6: Walking a directory tree
 *Builds on Q5.*
-Create a small tree in a temp directory: `readme.txt`, `docs/guide.txt`, `docs/drafts/idea.txt` and `docs/image.png`. Then:
-- list the top directory's direct children with `Files.list`
-- find all `.txt` files at any depth with `Files.walk`
-- add up their sizes, using a helper that hides the checked exception:
+Create this small tree in a temp directory:
+
+| File | Contents |
+|---|---|
+| `readme.txt` | `hello` |
+| `docs/guide.txt` | `a longer guide` |
+| `docs/drafts/idea.txt` | `idea` |
+| `docs/image.png` | `not really a png` |
+
+Then:
+- list the top directory's direct children with `Files.list` (`docs` and `readme.txt`)
+- find all `.txt` files at any depth with `Files.walk` (3)
+- add up their sizes (23 bytes), using a helper that hides the checked exception:
   ```java
   static long size(Path p)    // Files.size(p), wrapping IOException in UncheckedIOException
   ```
@@ -88,6 +107,8 @@ static void show(String label, ByteBuffer b)    // prints label, position, limit
 
 Explain `capacity`, `limit` and `position`, and what `flip()` and `clear()` do.
 
+Expected states (position, limit; the capacity is always 16): new `0, 16`; after the puts `12, 16`; after `flip()` `0, 12`; after `clear()` `0, 16`.
+
 ## Q10: Putting it together: a CSV report
 *Builds on Q3 and Q4.*
 Write this `transactions.csv` (`date,account,amount`) into a temp directory:
@@ -104,3 +125,10 @@ Then, with a `BufferedReader` and `BufferedWriter`:
 - skip bad lines with a warning that includes the line number, e.g. `warning: skipping line 5: 2026-01-03,ACC-3,oops`
 - write `report.csv` (`account,total`), sorted by account
 - print the report
+
+Expected `report.csv`:
+```
+account,total
+ACC-1,20.30
+ACC-2,70.25
+```

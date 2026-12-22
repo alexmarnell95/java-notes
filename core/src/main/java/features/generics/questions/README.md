@@ -3,6 +3,7 @@
 12 questions, from very easy ("just define it") to medium ("use it to do this"). Later questions may build on earlier answers.
 - Model answers: [`answers/`](answers/), one class per question (`Q1.java`, `Q2.java`, ...). Facts worth memorising are listed under **Remember**.
 - My attempts: [`attempts/`](attempts/), with matching names, written before looking at the answers
+- In the test data, a line with no semicolon is something to print (or work out), and the comment after it is the result to expect.
 
 | # | Topic | Difficulty | Builds on |
 |---|---|---|---|
@@ -23,7 +24,7 @@
 
 ## Q1: Why generics exist
 What problem do generics solve? Write two static methods in your `Q1` class:
-- `static void withoutGenerics()`: put a `String` and an `Integer` into a raw `List` (one with no type parameter, e.g. `List list = new ArrayList();`), then read both back with a cast to `String`. Run it and note **when** and **where** it fails.
+- `static void withoutGenerics()`: put the `String` `"hello"` and the `Integer` `5` into a raw `List` (one with no type parameter, e.g. `List list = new ArrayList();`), then read both back with a cast to `String`. Run it and note **when** and **where** it fails.
 - `static void withGenerics()`: do the same with a `List<String>`, and show (in a comment) the line that no longer compiles.
 
 ## Q2: Generic classes
@@ -38,7 +39,7 @@ static final class Box<T> {
 record Pair<A, B>(A first, B second) { }
 ```
 - `Box` keeps its value in a `private T value` field.
-- In `main`, create a `Box<String>`, a `Box<Integer>` (add 1 to its value using `get` and `set`, with no casts) and a `Pair<String, Integer>`, and print them. Show (in a comment) what happens if you call `set(5)` on the `Box<String>`.
+- In `main`, create a `Box<String>` holding `"Alice"`, a `Box<Integer>` holding `3` (add 1 to its value using `get` and `set`, with no casts) and a `Pair<String, Integer>` of `"age"` and `30`. Print them: `Alice`, `4` and `Pair[first=age, second=30]`. Show (in a comment) what happens if you call `set(5)` on the `Box<String>`.
 
 ## Q3: Generic methods
 *Builds on Q2.*
@@ -50,6 +51,19 @@ static <A, B> Q2.Pair<A, B> pairOf(A a, B b)                 // uses your Pair f
 ```
 Call each one without specifying the types explicitly, e.g. `firstOrDefault(names, "none")` and `firstOrDefault(List.<Integer>of(), -1)`. How does Java know what `T` is?
 
+**Test data:**
+```java
+List<String> names = List.of("Alice", "Bob");
+firstOrDefault(names, "none")                    // Alice
+firstOrDefault(List.<Integer>of(), -1)           // -1
+String[] letters = {"a", "b", "c"};
+swap(letters, 0, 2);
+letters                                          // [c, b, a]
+pairOf("pi", 3.14)                               // Pair[first=pi, second=3.14]
+```
+
+(Print an array with `Arrays.toString`.)
+
 ## Q4: Bounded type parameters
 *Builds on Q3.*
 Write a generic method that returns the largest element of a list:
@@ -57,6 +71,13 @@ Write a generic method that returns the largest element of a list:
 static <T> T max(List<T> list)      // throws IllegalArgumentException if the list is empty
 ```
 Loop through the list comparing elements with `compareTo` (don't use `Collections.max`). Why doesn't it compile with a plain `<T>`? Fix it by adding a bound to `T`, then show it working with a `List<Integer>` and a `List<String>`.
+
+**Test data:**
+```java
+max(List.of(3, 9, 4))                      // 9
+max(List.of("pear", "apple", "zebra"))     // zebra
+max(List.<Integer>of())                    // throws IllegalArgumentException
+```
 
 ## Q5: `? extends` wildcards
 *Builds on Q4.*
@@ -69,6 +90,16 @@ static double sumInvariant(List<Number> numbers)      // the same body, but with
 - Show (in a comment) that `sumInvariant` won't accept the `List<Integer>`. Why not, when an `Integer` is a `Number`?
 - Show (in a comment) that `numbers.add(1)` doesn't compile inside `sum`. Why not?
 
+**Test data:**
+```java
+List<Integer> ints = List.of(1, 2, 3);
+List<Double> doubles = List.of(1.5, 2.5);
+List<Number> mixed = List.of(1, 2.5);
+sum(ints)              // 6.0
+sum(doubles)           // 4.0
+sumInvariant(mixed)    // 3.5
+```
+
 ## Q6: `? super` wildcards and PECS
 *Builds on Q5.*
 Write:
@@ -77,9 +108,11 @@ static void addNumbers(List<? super Integer> list)                          // a
 static <T> void copy(List<? super T> destination, List<? extends T> source)   // adds every element of source to destination
 ```
 - Call `addNumbers` with a `List<Integer>`, a `List<Number>` and a `List<Object>`. Inside it, what type do you get back if you read an element with `list.get(0)`?
-- Use `copy` to copy a `List<Integer>` into a `List<Number>` that already holds `0.5`.
+- Use `copy` to copy the `List<Integer>` `[10, 20]` into a `List<Number>` that already holds `0.5`.
 
 Explain the rule "PECS", and which parameter of `copy` is the producer and which is the consumer.
+
+Start `addNumbers` with three empty `ArrayList`s: each ends up as `[1, 2, 3]`. The result of `copy` is `[0.5, 10, 20]`.
 
 ## Q7: Extending generic classes
 *Builds on Q2 and Q4.*
@@ -205,7 +238,7 @@ static final class Container<T> {
     T[] createArray(int size)                         // hint: java.lang.reflect.Array.newInstance
 }
 ```
-In `main`, use a `Container<StringBuilder>` to create a `StringBuilder` and a `StringBuilder[]`. Then show erasure directly: is a `new ArrayList<String>()` the same class at runtime as a `new ArrayList<Integer>()`? And does `instanceof List<?>` compile?
+In `main`, use a `Container<StringBuilder>` to create a `StringBuilder` and a `StringBuilder[]` of length 3, and print the array's length. Then show erasure directly: is a `new ArrayList<String>()` the same class at runtime as a `new ArrayList<Integer>()`? And does `instanceof List<?>` compile?
 
 ## Q11: Generic interfaces
 *Builds on Q2 and Q7.*
@@ -225,7 +258,18 @@ record User(String username, String email) { }       // the username is the id
 ```
 - Store the entities in a `Map<ID, T>`. Which `Map` keeps them in the order they were added?
 - `findAll()` should return a new list, so callers can't change the repository through it.
-- In `main`, create a `Repository<User, String>` with `new InMemoryRepository<>(User::username)`. Save two users, then print `findById` for one that exists and one that doesn't, and the size of `findAll()`.
+- In `main`, create a `Repository<User, String>` with `new InMemoryRepository<>(User::username)`. Then:
+
+**Test data:**
+```java
+Repository<User, String> users = new InMemoryRepository<>(User::username);
+users.save(new User("alice", "alice@example.com"));
+users.save(new User("bob", "bob@example.com"));
+users.findById("alice")    // Optional[User[username=alice, email=alice@example.com]]
+users.findById("carol")    // Optional.empty
+users.save(new User("alice", "new@example.com"));    // same id, so it replaces the first one
+users.findAll()            // [User[username=alice, email=new@example.com], User[username=bob, email=bob@example.com]]
+```
 
 ## Q12: Putting it together
 *Builds on Q4–Q6 and Q9.*
@@ -238,3 +282,12 @@ It should work for:
 - a `Map<String, Manager>`, where `Manager extends Employee`, and `Employee implements Comparable<Employee>` (comparing by an `int salary`). `Manager` has no `compareTo` of its own: it inherits `Employee`'s.
 
 Explain each part of your final signature. Hint: the finished bound on `V` looks like the one on `Collections.max`.
+
+**Test data:**
+```java
+Map<String, Integer> stock = Map.of("apples", 3, "pears", 7, "plums", 5);
+keyWithMaxValue(stock)                             // pears
+keyWithMaxValue(new HashMap<String, Integer>())    // null
+Map<String, Manager> managers = Map.of("Alice", new Manager(90_000), "Bob", new Manager(120_000));
+keyWithMaxValue(managers)                          // Bob
+```
