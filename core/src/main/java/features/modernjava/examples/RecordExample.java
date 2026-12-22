@@ -2,28 +2,47 @@ package features.modernjava.examples;
 
 /**
  * Records: immutable data classes with a compact constructor for validation.
+ *
+ * A record can have methods, static fields and factories, extra constructors, and can implement interfaces.
+ * It can't extend a class (it already extends Record), be extended (it's final), or have extra instance
+ * fields or setters.
  */
 public final class RecordExample {
 
-    record Range(int start, int end) {
-        Range {                                          // compact constructor
-            if (start > end) {
-                throw new IllegalArgumentException(start + " > " + end);
+    record Distance(double metres) implements Comparable<Distance> {
+        static final double METRES_PER_MILE = 1609.344;  // static fields are fine
+
+        Distance {                                       // compact constructor: no parameter list, no assignments
+            if (metres < 0) {
+                throw new IllegalArgumentException("negative distance: " + metres);
             }
         }
 
-        int length() {                                   // extra methods are fine
-            return end - start;
+        static Distance ofMiles(double miles) {          // static factory: another way to create one
+            return new Distance(miles * METRES_PER_MILE);
         }
 
-        static Range of(int start, int end) {            // static factory
-            return new Range(start, end);
+        double miles() {                                 // extra methods are fine
+            return metres / METRES_PER_MILE;
+        }
+
+        @Override
+        public int compareTo(Distance other) {
+            return Double.compare(metres, other.metres);
         }
     }
 
     public static void main(String[] args) {
-        Range r = Range.of(2, 7);
-        System.out.println(r + " length " + r.length() + ", start " + r.start()); // Range[start=2, end=7] ...
-        System.out.println(r.equals(new Range(2, 7)));   // true
+        Distance run = new Distance(5_000);
+        Distance walk = Distance.ofMiles(2);
+        System.out.println(run + " " + walk.metres());   // Distance[metres=5000.0] 3218.688
+        System.out.println(walk.miles());                // 2.0
+        System.out.println(run.compareTo(walk) > 0);     // true: run is longer
+        System.out.println(run.equals(new Distance(5_000))); // true
+        try {
+            new Distance(-1);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());          // negative distance: -1.0
+        }
     }
 }

@@ -53,10 +53,20 @@ public final class MyHashMap<K, V> {
     }
 
     public V get(K key) {
+        Entry<K, V> entry = find(key);
+        return entry == null ? null : entry.value;
+    }
+
+    /** get() can't tell "missing" from "there, with a null value". This can. */
+    public boolean containsKey(K key) {
+        return find(key) != null;
+    }
+
+    private Entry<K, V> find(K key) {
         int hash = hash(key);
         for (Entry<K, V> e = table[hash & (table.length - 1)]; e != null; e = e.next) {
             if (e.hash == hash && Objects.equals(e.key, key)) {
-                return e.value;
+                return e;
             }
         }
         return null;

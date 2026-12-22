@@ -1,19 +1,24 @@
 package features.exceptions.examples;
 
 /**
- * try / catch / finally: handle an exception, and run clean-up code whatever happens.
+ * try / catch / finally: handle an exception, and run clean-up code whatever happens. finally runs after
+ * success, after a caught exception, after an uncaught one, and even after a return.
  */
 public final class TryCatchFinallyExample {
 
-    public static void main(String[] args) {
+    static double divideOr(int a, int b, double fallback) {
         try {
-            int divisor = 0;
-            int result = 10 / divisor;                  // throws ArithmeticException
-            System.out.println(result);                 // never reached
+            return a / b;                               // throws ArithmeticException if b is 0
         } catch (ArithmeticException e) {
-            System.out.println("Caught: " + e.getMessage());
+            System.out.println("caught: " + e.getMessage());
+            return fallback;
         } finally {
-            System.out.println("finally always runs");
+            System.out.println("finally always runs");  // before the method actually returns
         }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(divideOr(10, 2, -1));        // "finally always runs", then 5.0
+        System.out.println(divideOr(10, 0, -1));        // "caught: / by zero", "finally always runs", then -1.0
     }
 }

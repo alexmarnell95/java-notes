@@ -35,7 +35,7 @@ public class Q12 {
   }
 
   static <K, V extends Comparable<? super V>> K keyWithMaxValue(Map<K, ? extends V> map) {
-
+    return null;
   }
 
   static void main() {

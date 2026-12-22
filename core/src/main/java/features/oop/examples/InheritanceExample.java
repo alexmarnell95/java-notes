@@ -3,42 +3,70 @@ package features.oop.examples;
 /**
  * Inheritance: a subclass extends a parent, reuses its code, and overrides what's different.
  * Use it when "Child IS-A Parent" is true.
+ *
+ * The parent's private fields stay private: the subclass uses the parent's methods instead. That way the
+ * parent's own checks still run.
  */
 public final class InheritanceExample {
 
     static class Vehicle {
         private final String name;
+        private int kmDriven;                        // private: subclasses must go through drive()
 
         Vehicle(String name) {
             this.name = name;
         }
 
-        String getName() {
-            return name;
+        void drive(int km) {
+            if (km <= 0) {
+                throw new IllegalArgumentException("km must be positive");
+            }
+            kmDriven += km;
         }
 
         String describe() {
-            return name + " moves";
+            return name + " has done " + kmDriven + " km";
         }
     }
 
-    static class Bicycle extends Vehicle {           // Bicycle IS-A Vehicle
-        private final int gears;
+    static final class ElectricVan extends Vehicle { // ElectricVan IS-A Vehicle
+        private final int range;                     // an extra field
+        private int charge;
 
-        Bicycle(String name, int gears) {
+        ElectricVan(String name, int range) {
             super(name);                             // call the parent constructor first
-            this.gears = gears;
+            this.range = range;
+            this.charge = range;
         }
 
         @Override                                    // compiler checks this really overrides something
-        String describe() {
-            return super.describe() + " on two wheels with " + gears + " gears"; // reuse the parent's version
+        void drive(int km) {
+            if (km > charge) {                       // the extra rule...
+                throw new IllegalStateException("not enough charge for " + km + " km");
+            }
+            super.drive(km);                         // ...then the parent's version does the rest
+            charge -= km;
+        }
+
+        void recharge() {                            // an extra method
+            charge = range;
+        }
+
+        void driveFullRange() {
+            recharge();
+            drive(range);                            // inherited and own methods are called the same way
         }
     }
 
     public static void main(String[] args) {
-        Bicycle bike = new Bicycle("Road bike", 21);
-        System.out.println(bike.getName());  // inherited from Vehicle
-        System.out.println(bike.describe()); // Road bike moves on two wheels with 21 gears
+        ElectricVan van = new ElectricVan("Van", 200);
+        van.drive(150);
+        try {
+            van.drive(100);
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage());      // not enough charge for 100 km
+        }
+        van.driveFullRange();
+        System.out.println(van.describe());          // Van has done 350 km: inherited from Vehicle
     }
 }

@@ -5,9 +5,12 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
- * Declare an annotation (RUNTIME retention!), put it on methods, and find them through reflection.
+ * Declare an annotation (RUNTIME retention!), put it on methods, and find them through reflection. This is how
+ * JUnit finds @Test methods. Elements look like methods, and can have a default.
  */
 public final class CustomAnnotationExample {
 
@@ -15,27 +18,47 @@ public final class CustomAnnotationExample {
     @Target(ElementType.METHOD)
     @interface Scheduled {
         int everySeconds() default 60;
+
+        String label();                       // no default, so it's required
     }
 
-    static class Jobs {
-        @Scheduled(everySeconds = 5)
-        public void cleanup() {
+    public static class Jobs {
+        @Scheduled(everySeconds = 5, label = "clean")
+        public String cleanup() {
+            return "cleaned";
         }
 
-        @Scheduled
-        public void report() {
+        @Scheduled(label = "report")
+        public String report() {
+            return "reported";
         }
 
-        public void helper() {
+        public String helper() {              // not annotated: ignored
+            return "never called";
         }
     }
 
-    public static void main(String[] args) {
-        for (Method m : Jobs.class.getDeclaredMethods()) {
+    /** Collect the annotated methods by label. A TreeMap, because getDeclaredMethods() has no fixed order. */
+    static Map<String, Method> findJobs(Class<?> type) {
+        Map<String, Method> jobs = new TreeMap<>();
+        for (Method m : type.getDeclaredMethods()) {
             Scheduled s = m.getAnnotation(Scheduled.class);  // null if absent
             if (s != null) {
-                System.out.println(m.getName() + " runs every " + s.everySeconds() + "s");
+                jobs.put(s.label(), m);
             }
         }
+        return jobs;
+    }
+
+    public static void main(String[] args) throws ReflectiveOperationException {
+        Jobs target = new Jobs();
+        Map<String, Method> jobs = findJobs(Jobs.class);
+        for (Map.Entry<String, Method> job : jobs.entrySet()) {
+            int seconds = job.getValue().getAnnotation(Scheduled.class).everySeconds();
+            System.out.println(job.getKey() + " every " + seconds + "s: " + job.getValue().invoke(target));
+        }
+        // clean every 5s: cleaned
+        // report every 60s: reported
+        System.out.println(jobs.containsKey("helper"));      // false: look a job up by name before calling it
     }
 }

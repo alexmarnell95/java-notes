@@ -1,8 +1,17 @@
 package algorithms.queue.examples;
 
+import java.util.Arrays;
+
 /**
  * A bounded circular buffer (ring buffer) of ints: head and tail wrap around a fixed array.
- * Power-of-two capacity, so "& mask" replaces "% capacity". Sequence counters tell full from empty.
+ *
+ * FULL or EMPTY? In both cases head and tail point at the same slot. Either keep a separate count, or do what's done here:
+ * let head and tail count upwards for ever, and only wrap when choosing a slot. Then tail - head is the size.
+ *
+ * Wrapping is index % capacity, or index & (capacity - 1) if the capacity is a power of two, which is faster.
+ *
+ * Low-latency systems like it because everything is allocated once (no garbage), the elements sit together in memory, and
+ * one reader and one writer can share it without locks.
  */
 public final class CircularBufferExample {
 
@@ -38,15 +47,23 @@ public final class CircularBufferExample {
         return head == tail;
     }
 
+    @Override
+    public String toString() {
+        return Arrays.toString(slots) + " read slot " + (head & mask) + ", write slot " + (tail & mask) + ", size " + (tail - head);
+    }
+
     public static void main(String[] args) {
         CircularBufferExample ring = new CircularBufferExample(4);
-        for (int i = 1; i <= 5; i++) {
-            System.out.println("offer " + i + ": " + ring.offer(i));   // 5th is false
+        for (int i = 1; i <= 4; i++) {
+            ring.offer(i);
         }
-        System.out.println("poll " + ring.poll());                    // 1
-        System.out.println("offer 6: " + ring.offer(6));              // true (reuses slot 0)
+        System.out.println(ring);                 // [1, 2, 3, 4] read slot 0, write slot 0, size 4
+        System.out.println(ring.offer(5));        // false: full
+        System.out.println(ring.poll());          // 1
+        System.out.println(ring.offer(6));        // true: reuses slot 0
+        System.out.println(ring);                 // [6, 2, 3, 4] read slot 1, write slot 1, size 4
         while (!ring.isEmpty()) {
-            System.out.print(ring.poll() + " ");                      // 2 3 4 6
+            System.out.print(ring.poll() + " ");  // 2 3 4 6
         }
         System.out.println();
     }

@@ -7,6 +7,11 @@ import java.util.function.Supplier;
 
 /**
  * Lambda syntax: (parameters) -> expression   or   (parameters) -> { statements; return x; }
+ *
+ * - Brackets around the parameters: optional only for exactly ONE parameter with no type.
+ * - Braces: optional if the body is a single expression. Its value is then returned, with no `return`.
+ * - With braces, you need `return` (if there's a result) and semicolons.
+ * - Parameter types are optional: give all of them or none.
  */
 public final class LambdaSyntaxExample {
 
@@ -21,7 +26,7 @@ public final class LambdaSyntaxExample {
         };
 
         run.run();
-        System.out.println(square.apply(5) + " " + add.apply(2, 3) + " " + byLength.compare("aa", "b"));
-        System.out.println(block.get());
+        System.out.println(square.apply(5) + " " + add.apply(2, 3) + " " + byLength.compare("aa", "b")); // 25 5 1
+        System.out.println(block.get());                                     // built in a block
     }
 }
